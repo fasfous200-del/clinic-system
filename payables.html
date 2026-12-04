@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>الذمم الدائنة (الموردون) - المركز الطبي</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyB5NwsQ_gb7kMT5fgyxtL6iG5gAfHpX0G4",
+        authDomain: "clinic-system-15fc3.firebaseapp.com",
+        projectId: "clinic-system-15fc3",
+        storageBucket: "clinic-system-15fc3.firebasestorage.app",
+        messagingSenderId: "224792664588",
+        appId: "1:224792664588:web:22b9450c0d7ae68e3d2c29",
+        measurementId: "G-1CR1SK02ET"
+      };
+      if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+      const db = firebase.firestore();
+    </script>
+    <script src="sys-core.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #eef2f5; margin: 0; padding: 20px; color: #333; }
+        .close-btn { position: fixed; top: 15px; left: 15px; background: #e74c3c; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 1.4rem; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 9999; }
+        .close-btn:hover { background: #c0392b; }
+        .card { background: white; border-radius: 12px; padding: 22px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 25px; max-width: 1400px; margin-left: auto; margin-right: auto; }
+        h2 { color: #b91c1c; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: linear-gradient(135deg, #fef2f2, #fee2e2); border-radius: 10px; padding: 18px; text-align: center; border: 1px solid #fecaca; }
+        .stat-card .label { font-size: 0.85rem; color: #7f1d1d; font-weight: bold; }
+        .stat-card .value { font-size: 1.6rem; color: #b91c1c; font-weight: bold; margin-top: 8px; }
+        .stat-card.green { background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-color: #bbf7d0; }
+        .stat-card.green .label { color: #14532d; }
+        .stat-card.green .value { color: #15803d; }
+        .stat-card.amber { background: linear-gradient(135deg, #fffbeb, #fef3c7); border-color: #fde68a; }
+        .stat-card.amber .label { color: #78350f; }
+        .stat-card.amber .value { color: #b45309; }
+        .stat-card.rose { background: linear-gradient(135deg,#fff1f2,#ffe4e6); border-color:#fecdd3; }
+        .stat-card.rose .label { color:#9f1239; }
+        .stat-card.rose .value { color:#9f1239; }
+
+        .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; align-items: center; }
+        .filters input, .filters select { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; }
+        .btn { background: #16a085; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn:hover { background: #138d75; }
+        .btn-edit { background: #0284c7; color: white; padding: 6px 12px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        .btn-pay { background: #16a34a; color: white; padding: 6px 12px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        .btn-danger { background: #ef4444; color: white; padding: 6px 10px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 10px; }
+        th, td { padding: 10px 8px; text-align: right; border-bottom: 1px solid #e2e8f0; }
+        th { background: #1e293b; color: white; font-size: 0.82rem; }
+        .tag { padding: 3px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: bold; display: inline-block; }
+        .tag-unpaid { background: #fee2e2; color: #991b1b; }
+        .tag-partial { background: #fef3c7; color: #92400e; }
+        .tag-paid { background: #dcfce7; color: #15803d; }
+        .tag-overdue { background: #fecaca; color: #7f1d1d; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.6;} }
+
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: white; border-radius: 12px; padding: 25px; max-width: 550px; width: 100%; max-height: 90vh; overflow-y: auto; }
+        .modal h3 { margin-top: 0; color: #1e293b; }
+        .modal label { display: block; font-size: 0.85rem; font-weight: bold; margin: 12px 0 5px; color: #475569; }
+        .modal input, .modal select, .modal textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; box-sizing: border-box; }
+        .modal .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+        .modal .btn-cancel { background: #64748b; }
+        .history-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.88rem; }
+        .history-item strong { color: #16a34a; }
+    </style>
+</head>
+<body>
+    <a href="dashboard.html" class="close-btn" title="العودة">✕</a>
+
+    <div class="card">
+        <h2>📉 الذمم الدائنة (المستحقة للموردين)</h2>
+        <p style="color:#64748b; font-size:0.9rem;">تُنشأ هذه الذمم تلقائياً عند تسجيل فاتورة مشتريات بطريقة دفع "آجل (دين)". يمكنك هنا متابعة المدفوعات وتسجيل دفعات جديدة.</p>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="label">إجمالي المستحق</div>
+                <div class="value" id="statTotal">0.000 د.أ</div>
+            </div>
+            <div class="stat-card amber">
+                <div class="label">المتبقي غير المدفوع</div>
+                <div class="value" id="statUnpaid">0.000 د.أ</div>
+            </div>
+            <div class="stat-card green">
+                <div class="label">إجمالي المدفوع</div>
+                <div class="value" id="statPaid">0.000 د.أ</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">عدد الذمم</div>
+                <div class="value" id="statCount">0</div>
+            </div>
+            <div class="stat-card rose">
+                <div class="label">متأخرة عن السداد</div>
+                <div class="value" id="statOverdue">0</div>
+            </div>
+        </div>
+
+        <div class="filters">
+            <input type="text" id="searchBox" placeholder="🔍 بحث بالمورد أو رقم الفاتورة..." style="flex:1; min-width:220px;" oninput="renderPayables()">
+            <select id="statusFilter" onchange="renderPayables()">
+                <option value="">كل الحالات</option>
+                <option value="غير مدفوعة">غير مدفوعة</option>
+                <option value="مدفوعة جزئياً">مدفوعة جزئياً</option>
+                <option value="مدفوعة">مدفوعة</option>
+                <option value="overdue">متأخرة فقط</option>
+            </select>
+            <button class="btn" onclick="loadPayables()">🔄 تحديث</button>
+        </div>
+
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>المورد</th>
+                        <th>رقم الفاتورة</th>
+                        <th>تاريخ الفاتورة</th>
+                        <th>الاستحقاق</th>
+                        <th>المبلغ الأصلي</th>
+                        <th>المدفوع</th>
+                        <th>المتبقي</th>
+                        <th>الحالة</th>
+                        <th>إجراء</th>
+                    </tr>
+                </thead>
+                <tbody id="payablesBody">
+                    <tr><td colspan="9" style="text-align:center;color:#888;">جاري التحميل...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal: تسجيل دفعة -->
+    <div class="modal-overlay" id="payModal">
+        <div class="modal">
+            <h3>💰 تسجيل دفعة</h3>
+            <div id="payModalInfo" style="background:#f1f5f9; padding:12px; border-radius:8px; margin-bottom:15px; font-size:0.9rem; line-height:1.7;"></div>
+            <label>المبلغ المدفوع:</label>
+            <input type="number" id="payAmount" step="any" min="0.001">
+            <label>تاريخ الدفع:</label>
+            <input type="date" id="payDate">
+            <label>طريقة الدفع:</label>
+            <select id="payMethod">
+                <option value="نقداً">💵 نقداً</option>
+                <option value="بطاقة">💳 بطاقة</option>
+                <option value="تحويل بنكي">🏦 تحويل بنكي</option>
+                <option value="شيك">📝 شيك</option>
+                <option value="محفظة إلكترونية">📱 محفظة إلكترونية</option>
+            </select>
+            <label>رقم المرجع / ملاحظات:</label>
+            <input type="text" id="payRef" placeholder="اختياري">
+            <div class="actions">
+                <button class="btn btn-cancel" onclick="closePayModal()">إلغاء</button>
+                <button class="btn btn-pay" onclick="submitPayment()">✅ تسجيل الدفعة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: سجل الدفعات -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal">
+            <h3>📋 سجل الدفعات</h3>
+            <div id="historyInfo" style="margin-bottom:15px; font-size:0.9rem;"></div>
+            <div id="historyList"></div>
+            <div class="actions">
+                <button class="btn btn-cancel" onclick="document.getElementById('historyModal').classList.remove('active')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fmt = (v) => (Number(v) || 0).toFixed(3);
+        const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        let clinicId = '';
+        let allPayables = [];
+        let currentPaymentTarget = null;
+
+        async function init() {
+            const currentUserStr = localStorage.getItem('user');
+            const currentUser = currentUserStr ? JSON.parse(currentUserStr) : null;
+            clinicId = localStorage.getItem('current_clinic_id') || (currentUser && (currentUser.clinic_id || currentUser.owner_username || currentUser.username)) || '';
+            await loadPayables();
+        }
+
+        async function loadPayables() {
+            try {
+                const snap = await db.collection("facility_payables").get();
+                allPayables = [];
+                snap.forEach(doc => {
+                    const d = { ...doc.data(), id: doc.id };
+                    if (!d.clinic_id || !clinicId || d.clinic_id === clinicId) allPayables.push(d);
+                });
+                allPayables.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderPayables();
+                renderStats();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('payablesBody').innerHTML = `<tr><td colspan="9" style="text-align:center;color:#c0392b;">تعذر تحميل الذمم.</td></tr>`;
+            }
+        }
+
+        function isOverdue(p) {
+            if (!p.dueDate) return false;
+            if (p.status === 'مدفوعة') return false;
+            return new Date(p.dueDate) < new Date() && (Number(p.remainingAmount) || 0) > 0;
+        }
+
+        function renderStats() {
+            let total = 0, unpaid = 0, paid = 0, overdue = 0;
+            allPayables.forEach(p => {
+                total += (Number(p.originalAmount) || 0);
+                paid += (Number(p.paidAmount) || 0);
+                if (p.status !== 'مدفوعة') unpaid += (Number(p.remainingAmount) || 0);
+                if (isOverdue(p)) overdue++;
+            });
+            document.getElementById('statTotal').innerText = fmt(total) + ' د.أ';
+            document.getElementById('statUnpaid').innerText = fmt(unpaid) + ' د.أ';
+            document.getElementById('statPaid').innerText = fmt(paid) + ' د.أ';
+            document.getElementById('statCount').innerText = allPayables.length;
+            document.getElementById('statOverdue').innerText = overdue;
+        }
+
+        function renderPayables() {
+            const q = document.getElementById('searchBox').value.toLowerCase().trim();
+            const filter = document.getElementById('statusFilter').value;
+            let list = allPayables.filter(p => {
+                if (q && !String(p.supplier || '').toLowerCase().includes(q) && !String(p.invoiceNo || '').toLowerCase().includes(q)) return false;
+                if (filter === 'overdue') return isOverdue(p);
+                if (filter && p.status !== filter) return false;
+                return true;
+            });
+
+            const tbody = document.getElementById('payablesBody');
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#888;">لا توجد ذمم مطابقة.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map(p => {
+                const overdue = isOverdue(p);
+                const statusClass = overdue ? 'tag-overdue' : (p.status === 'مدفوعة' ? 'tag-paid' : p.status === 'مدفوعة جزئياً' ? 'tag-partial' : 'tag-unpaid');
+                const statusText = overdue ? '⚠ متأخرة' : p.status;
+                const canPay = p.status !== 'مدفوعة';
+                return `<tr>
+                    <td><strong>${esc(p.supplier)}</strong></td>
+                    <td>${esc(p.invoiceNo)}</td>
+                    <td>${esc(p.invoiceDate || '-')}</td>
+                    <td>${esc(p.dueDate || '-')}</td>
+                    <td>${fmt(p.originalAmount)}</td>
+                    <td style="color:#15803d;">${fmt(p.paidAmount)}</td>
+                    <td style="color:#b91c1c; font-weight:bold;">${fmt(p.remainingAmount)}</td>
+                    <td><span class="tag ${statusClass}">${esc(statusText)}</span></td>
+                    <td>
+                        ${canPay ? `<button class="btn-pay" onclick="openPayModal('${p.id}')">💰 دفعة</button>` : ''}
+                        <button class="btn-edit" onclick="showHistory('${p.id}')">📋 سجل</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function openPayModal(id) {
+            const p = allPayables.find(x => x.id === id);
+            if (!p) return;
+            currentPaymentTarget = p;
+            document.getElementById('payModalInfo').innerHTML = `
+                <strong>المورد:</strong> ${esc(p.supplier)}<br>
+                <strong>رقم الفاتورة:</strong> ${esc(p.invoiceNo)}<br>
+                <strong>المبلغ الأصلي:</strong> ${fmt(p.originalAmount)} د.أ<br>
+                <strong>المدفوع سابقاً:</strong> ${fmt(p.paidAmount)} د.أ<br>
+                <strong>المتبقي:</strong> <span style="color:#b91c1c;font-weight:bold;">${fmt(p.remainingAmount)} د.أ</span>
+            `;
+            document.getElementById('payAmount').value = fmt(p.remainingAmount);
+            document.getElementById('payAmount').max = p.remainingAmount;
+            document.getElementById('payDate').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('payRef').value = '';
+            document.getElementById('payModal').classList.add('active');
+        }
+
+        function closePayModal() {
+            document.getElementById('payModal').classList.remove('active');
+            currentPaymentTarget = null;
+        }
+
+        async function submitPayment() {
+            if (!currentPaymentTarget) return;
+            const amount = parseFloat(document.getElementById('payAmount').value) || 0;
+            const date = document.getElementById('payDate').value;
+            const method = document.getElementById('payMethod').value;
+            const ref = document.getElementById('payRef').value.trim();
+
+            if (amount <= 0) { alert('أدخل مبلغاً صحيحاً أكبر من صفر.'); return; }
+            if (amount > currentPaymentTarget.remainingAmount + 0.001) {
+                alert(`المبلغ أكبر من المتبقي (${fmt(currentPaymentTarget.remainingAmount)} د.أ).`);
+                return;
+            }
+
+            const p = currentPaymentTarget;
+            const newPaid = (Number(p.paidAmount) || 0) + amount;
+            const newRemaining = Math.max(0, (Number(p.originalAmount) || 0) - newPaid);
+            let newStatus = 'غير مدفوعة';
+            if (newRemaining <= 0.001) newStatus = 'مدفوعة';
+            else if (newPaid > 0) newStatus = 'مدفوعة جزئياً';
+
+            const paymentEntry = {
+                amount: amount,
+                date: date,
+                method: method,
+                ref: ref,
+                recordedAt: Date.now()
+            };
+
+            try {
+                await db.collection("facility_payables").doc(p.id).update({
+                    paidAmount: newPaid,
+                    remainingAmount: newRemaining,
+                    status: newStatus,
+                    payments: firebase.firestore.FieldValue.arrayUnion(paymentEntry),
+                    updatedAt: Date.now()
+                });
+                await db.collection("facility_supplier_payments").add({
+                    clinic_id: clinicId,
+                    payableId: p.id,
+                    supplier: p.supplier,
+                    invoiceNo: p.invoiceNo,
+                    amount: amount,
+                    date: date,
+                    method: method,
+                    ref: ref,
+                    timestamp: Date.now()
+                });
+                alert('✔ تم تسجيل الدفعة بنجاح.');
+                closePayModal();
+                await loadPayables();
+            } catch (e) {
+                console.error(e);
+                alert('تعذر تسجيل الدفعة.');
+            }
+        }
+
+        function showHistory(id) {
+            const p = allPayables.find(x => x.id === id);
+            if (!p) return;
+            const payments = p.payments || [];
+            document.getElementById('historyInfo').innerHTML = `
+                <strong>المورد:</strong> ${esc(p.supplier)} — <strong>الفاتورة:</strong> ${esc(p.invoiceNo)}<br>
+                <strong>الأصلي:</strong> ${fmt(p.originalAmount)} د.أ — <strong>المدفوع:</strong> ${fmt(p.paidAmount)} د.أ — <strong>المتبقي:</strong> <span style="color:#b91c1c;">${fmt(p.remainingAmount)} د.أ</span>
+            `;
+            const listEl = document.getElementById('historyList');
+            if (payments.length === 0) {
+                listEl.innerHTML = `<div style="text-align:center;color:#888;padding:20px;">لا توجد دفعات مسجلة بعد.</div>`;
+            } else {
+                listEl.innerHTML = payments.slice().reverse().map((pay, i) => `
+                    <div class="history-item">
+                        <strong>${fmt(pay.amount)} د.أ</strong> — ${esc(pay.date)} — ${esc(pay.method)}
+                        ${pay.ref ? `<br><span style="color:#64748b;font-size:0.82rem;">مرجع: ${esc(pay.ref)}</span>` : ''}
+                    </div>
+                `).join('');
+            }
+            document.getElementById('historyModal').classList.add('active');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
