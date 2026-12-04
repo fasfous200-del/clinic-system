@@ -123,4 +123,334 @@
                         <th>العميل</th>
                         <th>رقم الفاتورة</th>
                         <th>تاريخ الفاتورة</th>
-                        <th>ال
+                        <th>الاستحقاق</th>
+                        <th>المبلغ الأصلي</th>
+                        <th>المحصّل</th>
+                        <th>المتبقي</th>
+                        <th>الحالة</th>
+                        <th>إجراء</th>
+                    </tr>
+                </thead>
+                <tbody id="receivablesBody">
+                    <tr><td colspan="9" style="text-align:center;color:#888;">جاري التحميل...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal: تسجيل تحصيل -->
+    <div class="modal-overlay" id="payModal">
+        <div class="modal">
+            <h3>💰 تسجيل تحصيل</h3>
+            <div id="payModalInfo" style="background:#f1f5f9; padding:12px; border-radius:8px; margin-bottom:15px; font-size:0.9rem; line-height:1.7;"></div>
+            <label>المبلغ المحصّل:</label>
+            <input type="number" id="payAmount" step="any" min="0.001">
+            <label>تاريخ التحصيل:</label>
+            <input type="date" id="payDate">
+            <label>طريقة الدفع:</label>
+            <select id="payMethod">
+                <option value="نقداً">💵 نقداً</option>
+                <option value="بطاقة">💳 بطاقة</option>
+                <option value="تحويل بنكي">🏦 تحويل بنكي</option>
+                <option value="شيك">📝 شيك</option>
+                <option value="محفظة إلكترونية">📱 محفظة إلكترونية</option>
+            </select>
+            <label>رقم المرجع / ملاحظات:</label>
+            <input type="text" id="payRef" placeholder="اختياري">
+            <div class="actions">
+                <button class="btn btn-cancel" onclick="closePayModal()">إلغاء</button>
+                <button class="btn btn-pay" onclick="submitPayment()">✅ تسجيل التحصيل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: إضافة ذمة جديدة -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal">
+            <h3>➕ إضافة ذمة مدينة جديدة</h3>
+            <label>اسم العميل:</label>
+            <input type="text" id="addCustomer" placeholder="اسم العميل أو الشركة" required>
+            <label>رقم الفاتورة:</label>
+            <input type="text" id="addInvoiceNo" required>
+            <div class="grid-2">
+                <div>
+                    <label>تاريخ الفاتورة:</label>
+                    <input type="date" id="addInvoiceDate">
+                </div>
+                <div>
+                    <label>تاريخ الاستحقاق:</label>
+                    <input type="date" id="addDueDate">
+                </div>
+            </div>
+            <label>المبلغ المستحق:</label>
+            <input type="number" id="addAmount" step="any" min="0.001" required>
+            <label>البيان / الوصف:</label>
+            <textarea id="addNotes" rows="2" placeholder="اختياري"></textarea>
+            <div class="actions">
+                <button class="btn btn-cancel" onclick="document.getElementById('addModal').classList.remove('active')">إلغاء</button>
+                <button class="btn btn-pay" onclick="submitAdd()">✅ إضافة الذمة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: سجل التحصيلات -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal">
+            <h3>📋 سجل التحصيلات</h3>
+            <div id="historyInfo" style="margin-bottom:15px; font-size:0.9rem;"></div>
+            <div id="historyList"></div>
+            <div class="actions">
+                <button class="btn btn-cancel" onclick="document.getElementById('historyModal').classList.remove('active')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fmt = (v) => (Number(v) || 0).toFixed(3);
+        const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        let clinicId = '';
+        let allReceivables = [];
+        let currentPaymentTarget = null;
+
+        async function init() {
+            const currentUserStr = localStorage.getItem('user');
+            const currentUser = currentUserStr ? JSON.parse(currentUserStr) : null;
+            clinicId = localStorage.getItem('current_clinic_id') || (currentUser && (currentUser.clinic_id || currentUser.owner_username || currentUser.username)) || '';
+            await loadReceivables();
+        }
+
+        async function loadReceivables() {
+            try {
+                const snap = await db.collection("facility_receivables").get();
+                allReceivables = [];
+                snap.forEach(doc => {
+                    const d = { ...doc.data(), id: doc.id };
+                    if (!d.clinic_id || !clinicId || d.clinic_id === clinicId) allReceivables.push(d);
+                });
+                allReceivables.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderReceivables();
+                renderStats();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('receivablesBody').innerHTML = `<tr><td colspan="9" style="text-align:center;color:#c0392b;">تعذر تحميل الذمم.</td></tr>`;
+            }
+        }
+
+        function isOverdue(r) {
+            if (!r.dueDate) return false;
+            if (r.status === 'مدفوعة') return false;
+            return new Date(r.dueDate) < new Date() && (Number(r.remainingAmount) || 0) > 0;
+        }
+
+        function renderStats() {
+            let total = 0, unpaid = 0, paid = 0, overdue = 0;
+            allReceivables.forEach(r => {
+                total += (Number(r.originalAmount) || 0);
+                paid += (Number(r.paidAmount) || 0);
+                if (r.status !== 'مدفوعة') unpaid += (Number(r.remainingAmount) || 0);
+                if (isOverdue(r)) overdue++;
+            });
+            document.getElementById('statTotal').innerText = fmt(total) + ' د.أ';
+            document.getElementById('statUnpaid').innerText = fmt(unpaid) + ' د.أ';
+            document.getElementById('statPaid').innerText = fmt(paid) + ' د.أ';
+            document.getElementById('statCount').innerText = allReceivables.length;
+            document.getElementById('statOverdue').innerText = overdue;
+        }
+
+        function renderReceivables() {
+            const q = document.getElementById('searchBox').value.toLowerCase().trim();
+            const filter = document.getElementById('statusFilter').value;
+            let list = allReceivables.filter(r => {
+                if (q && !String(r.customer || '').toLowerCase().includes(q) && !String(r.invoiceNo || '').toLowerCase().includes(q)) return false;
+                if (filter === 'overdue') return isOverdue(r);
+                if (filter && r.status !== filter) return false;
+                return true;
+            });
+
+            const tbody = document.getElementById('receivablesBody');
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#888;">لا توجد ذمم مطابقة.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map(r => {
+                const overdue = isOverdue(r);
+                const statusClass = overdue ? 'tag-overdue' : (r.status === 'مدفوعة' ? 'tag-paid' : r.status === 'مدفوعة جزئياً' ? 'tag-partial' : 'tag-unpaid');
+                const statusText = overdue ? '⚠ متأخرة' : r.status;
+                const canPay = r.status !== 'مدفوعة';
+                return `<tr>
+                    <td><strong>${esc(r.customer)}</strong></td>
+                    <td>${esc(r.invoiceNo)}</td>
+                    <td>${esc(r.invoiceDate || '-')}</td>
+                    <td>${esc(r.dueDate || '-')}</td>
+                    <td>${fmt(r.originalAmount)}</td>
+                    <td style="color:#1d4ed8;">${fmt(r.paidAmount)}</td>
+                    <td style="color:#b91c1c; font-weight:bold;">${fmt(r.remainingAmount)}</td>
+                    <td><span class="tag ${statusClass}">${esc(statusText)}</span></td>
+                    <td>
+                        ${canPay ? `<button class="btn-pay" onclick="openPayModal('${r.id}')">💰 تحصيل</button>` : ''}
+                        <button class="btn-edit" onclick="showHistory('${r.id}')">📋 سجل</button>
+                        <button class="btn-danger" onclick="deleteReceivable('${r.id}')">🗑</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function openAddModal() {
+            const today = new Date().toISOString().slice(0, 10);
+            const d30 = new Date(); d30.setDate(d30.getDate() + 30);
+            document.getElementById('addCustomer').value = '';
+            document.getElementById('addInvoiceNo').value = 'REC-' + Date.now().toString().slice(-7);
+            document.getElementById('addInvoiceDate').value = today;
+            document.getElementById('addDueDate').value = d30.toISOString().slice(0, 10);
+            document.getElementById('addAmount').value = '';
+            document.getElementById('addNotes').value = '';
+            document.getElementById('addModal').classList.add('active');
+        }
+
+        async function submitAdd() {
+            const customer = document.getElementById('addCustomer').value.trim();
+            const invoiceNo = document.getElementById('addInvoiceNo').value.trim();
+            const invoiceDate = document.getElementById('addInvoiceDate').value;
+            const dueDate = document.getElementById('addDueDate').value;
+            const amount = parseFloat(document.getElementById('addAmount').value) || 0;
+            const notes = document.getElementById('addNotes').value.trim();
+
+            if (!customer) { alert('أدخل اسم العميل.'); return; }
+            if (!invoiceNo) { alert('أدخل رقم الفاتورة.'); return; }
+            if (amount <= 0) { alert('أدخل مبلغاً صحيحاً.'); return; }
+
+            try {
+                const ref = db.collection("facility_receivables").doc();
+                await ref.set({
+                    id: ref.id,
+                    clinic_id: clinicId,
+                    customer,
+                    invoiceNo,
+                    invoiceDate,
+                    dueDate,
+                    originalAmount: amount,
+                    paidAmount: 0,
+                    remainingAmount: amount,
+                    status: 'غير مدفوعة',
+                    notes,
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                    payments: []
+                });
+                alert('✔ تمت إضافة الذمة بنجاح.');
+                document.getElementById('addModal').classList.remove('active');
+                await loadReceivables();
+            } catch (e) {
+                console.error(e);
+                alert('تعذر إضافة الذمة.');
+            }
+        }
+
+        async function deleteReceivable(id) {
+            const r = allReceivables.find(x => x.id === id);
+            if (!r) return;
+            if (!confirm(`حذف ذمة العميل "${r.customer}" نهائياً؟`)) return;
+            try {
+                await db.collection("facility_receivables").doc(id).delete();
+                alert('✔ تم الحذف.');
+                await loadReceivables();
+            } catch (e) { alert('تعذر الحذف.'); }
+        }
+
+        function openPayModal(id) {
+            const r = allReceivables.find(x => x.id === id);
+            if (!r) return;
+            currentPaymentTarget = r;
+            document.getElementById('payModalInfo').innerHTML = `
+                <strong>العميل:</strong> ${esc(r.customer)}<br>
+                <strong>رقم الفاتورة:</strong> ${esc(r.invoiceNo)}<br>
+                <strong>المبلغ الأصلي:</strong> ${fmt(r.originalAmount)} د.أ<br>
+                <strong>المحصّل سابقاً:</strong> ${fmt(r.paidAmount)} د.أ<br>
+                <strong>المتبقي:</strong> <span style="color:#b91c1c;font-weight:bold;">${fmt(r.remainingAmount)} د.أ</span>
+            `;
+            document.getElementById('payAmount').value = fmt(r.remainingAmount);
+            document.getElementById('payAmount').max = r.remainingAmount;
+            document.getElementById('payDate').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('payRef').value = '';
+            document.getElementById('payModal').classList.add('active');
+        }
+
+        function closePayModal() {
+            document.getElementById('payModal').classList.remove('active');
+            currentPaymentTarget = null;
+        }
+
+        async function submitPayment() {
+            if (!currentPaymentTarget) return;
+            const amount = parseFloat(document.getElementById('payAmount').value) || 0;
+            const date = document.getElementById('payDate').value;
+            const method = document.getElementById('payMethod').value;
+            const ref = document.getElementById('payRef').value.trim();
+
+            if (amount <= 0) { alert('أدخل مبلغاً صحيحاً.'); return; }
+            if (amount > currentPaymentTarget.remainingAmount + 0.001) {
+                alert(`المبلغ أكبر من المتبقي (${fmt(currentPaymentTarget.remainingAmount)} د.أ).`);
+                return;
+            }
+
+            const r = currentPaymentTarget;
+            const newPaid = (Number(r.paidAmount) || 0) + amount;
+            const newRemaining = Math.max(0, (Number(r.originalAmount) || 0) - newPaid);
+            let newStatus = 'غير مدفوعة';
+            if (newRemaining <= 0.001) newStatus = 'مدفوعة';
+            else if (newPaid > 0) newStatus = 'مدفوعة جزئياً';
+
+            const entry = { amount, date, method, ref, recordedAt: Date.now() };
+
+            try {
+                await db.collection("facility_receivables").doc(r.id).update({
+                    paidAmount: newPaid,
+                    remainingAmount: newRemaining,
+                    status: newStatus,
+                    payments: firebase.firestore.FieldValue.arrayUnion(entry),
+                    updatedAt: Date.now()
+                });
+                await db.collection("facility_customer_payments").add({
+                    clinic_id: clinicId,
+                    receivableId: r.id,
+                    customer: r.customer,
+                    invoiceNo: r.invoiceNo,
+                    amount, date, method, ref,
+                    timestamp: Date.now()
+                });
+                alert('✔ تم تسجيل التحصيل.');
+                closePayModal();
+                await loadReceivables();
+            } catch (e) {
+                console.error(e);
+                alert('تعذر تسجيل التحصيل.');
+            }
+        }
+
+        function showHistory(id) {
+            const r = allReceivables.find(x => x.id === id);
+            if (!r) return;
+            const payments = r.payments || [];
+            document.getElementById('historyInfo').innerHTML = `
+                <strong>العميل:</strong> ${esc(r.customer)} — <strong>الفاتورة:</strong> ${esc(r.invoiceNo)}<br>
+                <strong>الأصلي:</strong> ${fmt(r.originalAmount)} د.أ — <strong>المحصّل:</strong> ${fmt(r.paidAmount)} د.أ — <strong>المتبقي:</strong> <span style="color:#b91c1c;">${fmt(r.remainingAmount)} د.أ</span>
+            `;
+            const listEl = document.getElementById('historyList');
+            if (payments.length === 0) {
+                listEl.innerHTML = `<div style="text-align:center;color:#888;padding:20px;">لا توجد تحصيلات مسجلة بعد.</div>`;
+            } else {
+                listEl.innerHTML = payments.slice().reverse().map(pay => `
+                    <div class="history-item">
+                        <strong>${fmt(pay.amount)} د.أ</strong> — ${esc(pay.date)} — ${esc(pay.method)}
+                        ${pay.ref ? `<br><span style="color:#64748b;font-size:0.82rem;">مرجع: ${esc(pay.ref)}</span>` : ''}
+                    </div>
+                `).join('');
+            }
+            document.getElementById('historyModal').classList.add('active');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
