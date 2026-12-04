@@ -34,6 +34,7 @@
 
         .btn { background: #16a085; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
         .btn:hover { background: #138d75; }
+        .btn:disabled { opacity: .6; cursor: not-allowed; }
         .btn-add { background: #2563eb; }
         .btn-add:hover { background: #1d4ed8; }
         .btn-edit { background: #0284c7; color: white; padding: 6px 12px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
@@ -43,9 +44,13 @@
         .edit-banner { display: none; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 10px 14px; border-radius: 8px; margin-bottom: 15px; font-weight: bold; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 
         .table-responsive { overflow-x: auto; margin-top: 15px; }
-        table.pur-table { width: 100%; border-collapse: collapse; min-width: 1500px; font-size: 0.88rem; }
+        table.pur-table { width: 100%; border-collapse: collapse; min-width: 1650px; font-size: 0.88rem; }
         table.pur-table th, table.pur-table td { padding: 8px 6px; text-align: center; border: 1px solid #cbd5e1; vertical-align: middle; }
         table.pur-table th { background: #1e293b; color: white; font-size: 0.82rem; }
+
+        .price-hint { font-size: 0.72rem; color: #475569; margin-top: 3px; min-height: 14px; line-height: 1.3; }
+        .price-hint.warn { color: #dc2626; font-weight: bold; }
+        .price-hint.good { color: #15803d; }
 
         .summary-box { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 15px; margin-top: 20px; background: #f1f5f9; padding: 15px; border-radius: 8px; font-weight: bold; }
         .summary-item { display: flex; flex-direction: column; align-items: center; }
@@ -119,8 +124,9 @@
                             <th style="width: 120px;" rowspan="2">الشركة المصنعة</th>
                             <th colspan="3" style="background: #d35400; color: white;">مواصفات التعبئة / الوحدات</th>
                             <th colspan="3" style="background: #0284c7; color: white;">الكميات المشتراة</th>
-                            <th style="width: 95px;" rowspan="2" id="thCostTitle">تكلفة القطعة</th>
-                            <th style="width: 95px;" rowspan="2" id="thSellTitle">سعر بيع القطعة</th>
+                            <th style="width: 110px; background:#0f766e;" rowspan="2">السعر المُدخل لكل</th>
+                            <th style="width: 115px;" rowspan="2" id="thCostTitle">سعر الشراء</th>
+                            <th style="width: 115px;" rowspan="2" id="thSellTitle">سعر البيع</th>
                             <th style="width: 100px;" rowspan="2">الإجمالي (قبل الضريبة)</th>
                             <th style="width: 40px;" rowspan="2">إجراء</th>
                         </tr>
@@ -191,14 +197,19 @@
 
     <script>
         const r3 = (v) => Math.round((Number(v) + Number.EPSILON) * 1000) / 1000;
+        const r6 = (v) => Math.round((Number(v) + Number.EPSILON) * 1000000) / 1000000;
         const fmt = (v) => (Number(v) || 0).toFixed(3);
+        // عرض رقم داخل خانة إدخال: بدقة حتى 6 منازل بدون أصفار زائدة (3 منازل على الأقل)
+        const inputNum = (v) => r6(v).toFixed(6).replace(/0{1,3}$/, '');
+        // عرض مختصر للتلميحات (حتى 4 منازل)
+        const shortNum = (v) => String(+(Number(v) || 0).toFixed(4));
         const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
         // نفس منطق التعبئة المستخدم في صفحة المبيعات والمخزون:
         // الكرتونة = خانة1 × خانة2 × خانة3 قطعة
         // المستلزمات وغيرها: الباكيت = خانة3 قطعة | الصيدلية: العلبة = خانة2 × خانة3 قطعة
         // الخانة الثالثة من الكميات = قطع مفردة
-        // وحدة التسعير: الشريط للصيدلية، القطعة لباقي الأقسام
+        // وحدة التسعير الأساسية (التي يُخزَّن بها السعر): الشريط للصيدلية، القطعة لباقي الأقسام
         function computePacking(dep, s1, s2, s3, qCartons, qBoxes, qPieces) {
             const a = s1 > 0 ? s1 : 1, b = s2 > 0 ? s2 : 1, c = s3 > 0 ? s3 : 1;
             const isPharma = (dep === 'الصيدلية');
@@ -209,6 +220,21 @@
             return { isPharma, cartonPieces, boxPieces, totalPieces, baseUnitPieces };
         }
 
+        // كم وحدة أساسية (شريط/قطعة) تحتوي الوحدة التي أُدخل بها السعر
+        function unitFactor(dep, s1, s2, s3, unit) {
+            const pk = computePacking(dep, s1, s2, s3, 0, 0, 0);
+            if (unit === 'carton') return pk.cartonPieces / pk.baseUnitPieces;
+            if (unit === 'box') return pk.boxPieces / pk.baseUnitPieces;
+            return 1;
+        }
+
+        function unitLabels(dep) {
+            const isPharma = (dep === 'الصيدلية');
+            return isPharma
+                ? { base: 'الشريط', box: 'العلبة', carton: 'الكرتونة' }
+                : { base: 'القطعة', box: 'الباكيت', carton: 'الكرتونة' };
+        }
+
         let purRowCounter = 0;
         let isPharmacyActive = false, isLabActive = false, isRadActive = false;
         let clinicId = '';
@@ -217,7 +243,7 @@
         let editing = null; // { key, docIds: [] }
         let taxLabelText = 'ضريبة القيمة المضافة', defaultTaxRate = 0;
 
-        function newInvoiceNo() { return 'PUR-' + Math.floor(1000 + Math.random() * 9000); }
+        function newInvoiceNo() { return 'PUR-' + Date.now().toString().slice(-7); }
 
         function resetHeader() {
             document.getElementById('purDate').value = SysTime.today();
@@ -277,7 +303,7 @@
                 document.getElementById('sumTaxName').innerText = taxLabelText + ':';
                 const el = document.getElementById('purTaxRate');
                 if (!editing && el.dataset.userEdited !== '1') el.value = defaultTaxRate;
-                calculateSummary();
+                calculateAllPurRows();
             };
             const key = clinicId || 'main_settings';
             db.collection("sys_settings").doc(key).onSnapshot(d => { main = d.exists ? d.data() : null; apply(); });
@@ -296,12 +322,24 @@
             document.getElementById('thQ2').innerText = isPharma ? 'علب' : 'باكيتات';
             document.getElementById('thQ3').innerText = isPharma ? 'حبات مفردة' : 'قطع مفردة';
 
-            document.getElementById('thCostTitle').innerText = isPharma ? 'تكلفة الشريط' : 'تكلفة القطعة';
-            document.getElementById('thSellTitle').innerText = isPharma ? 'سعر بيع الشريط' : 'سعر بيع القطعة';
+            document.getElementById('thCostTitle').innerText = 'سعر الشراء';
+            document.getElementById('thSellTitle').innerText = 'سعر البيع';
             document.getElementById('thSci').innerText = isPharma ? 'الاسم العلمي والتركيز' : 'المواصفات / القياس';
 
+            document.querySelectorAll('#purItemsBody tr').forEach(refreshUnitOptions);
             refreshItemNamesList();
             calculateAllPurRows();
+        }
+
+        // تحديث أسماء خيارات وحدة السعر حسب القسم
+        function refreshUnitOptions(row) {
+            const dep = document.getElementById('purDepartment').value;
+            const L = unitLabels(dep);
+            const sel = row.querySelector('.p-punit');
+            if (!sel) return;
+            sel.options[0].text = 'سعر ' + L.base;
+            sel.options[1].text = 'سعر ' + L.box;
+            sel.options[2].text = 'سعر ' + L.carton;
         }
 
         function refreshItemNamesList() {
@@ -331,12 +369,20 @@
                 <td><input type="number" class="p-q-cartons" min="0" value="0" oninput="calculatePurRow(${id})"></td>
                 <td><input type="number" class="p-q-boxes" min="0" value="0" oninput="calculatePurRow(${id})"></td>
                 <td><input type="number" class="p-q-units" min="0" value="1" oninput="calculatePurRow(${id})"></td>
-                <td><input type="number" class="p-cost" min="0" step="any" value="0.000" oninput="calculatePurRow(${id})"></td>
-                <td><input type="number" class="p-sell" min="0" step="any" value="0.000"></td>
+                <td>
+                    <select class="p-punit" onchange="onUnitManual(${id})">
+                        <option value="base"></option>
+                        <option value="box"></option>
+                        <option value="carton"></option>
+                    </select>
+                </td>
+                <td><input type="number" class="p-cost" min="0" step="any" value="0.000" oninput="calculatePurRow(${id})"><div class="price-hint p-cost-hint"></div></td>
+                <td><input type="number" class="p-sell" min="0" step="any" value="0.000" oninput="calculatePurRow(${id})"><div class="price-hint p-sell-hint"></div></td>
                 <td><input type="text" class="p-total" value="0.000" readonly style="background:#f1f5f9; font-weight:bold;"><div class="p-pieces-info" style="font-size:0.72rem; color:#555; margin-top:3px;"></div></td>
                 <td><button type="button" class="btn-danger" onclick="removePurRow(${id})">✕</button></td>
             `;
             tbody.appendChild(tr);
+            refreshUnitOptions(tr);
 
             if (data) {
                 const q = (s, v) => { tr.querySelector(s).value = v; };
@@ -345,12 +391,38 @@
                 q('.p-company', data.company || '');
                 q('.p-box-carton', data.a); q('.p-strip-box', data.b); q('.p-pills', data.c);
                 q('.p-q-cartons', data.qCartons); q('.p-q-boxes', data.qBoxes); q('.p-q-units', data.qPieces);
-                q('.p-cost', Number(data.cost).toFixed(3));
-                q('.p-sell', Number(data.sell).toFixed(3));
+
+                // السعر يُعرض بنفس الوحدة التي أُدخل بها أصلاً (أو الوحدة الأساسية للفواتير القديمة)
+                const dep = document.getElementById('purDepartment').value;
+                const unit = ['base', 'box', 'carton'].includes(data.unit) ? data.unit : 'base';
+                const f = unitFactor(dep, data.a, data.b, data.c, unit);
+                q('.p-punit', unit);
+                tr.dataset.unitManual = '1';
+                q('.p-cost', inputNum(data.cost * f));
+                q('.p-sell', inputNum(data.sell * f));
                 calculatePurRow(id);
             } else {
-                calculateSummary();
+                calculatePurRow(id);
             }
+        }
+
+        // المستخدم غيّر وحدة السعر يدوياً: نُبقي الأرقام كما هي ونعيد تفسيرها بالوحدة الجديدة
+        function onUnitManual(rowId) {
+            const row = document.getElementById(`pur_row_${rowId}`);
+            if (!row) return;
+            row.dataset.unitManual = '1';
+            calculatePurRow(rowId);
+        }
+
+        // اختيار وحدة السعر تلقائياً حسب ما تم شراؤه (كراتين ← سعر الكرتونة، علب ← سعر العلبة، وإلا سعر القطعة)
+        // يعمل فقط قبل إدخال الأسعار وقبل أن يغيّر المستخدم الوحدة بنفسه
+        function autoPickUnit(row) {
+            if (row.dataset.unitManual === '1') return;
+            const num = (s) => parseFloat(row.querySelector(s).value) || 0;
+            if (num('.p-cost') > 0 || num('.p-sell') > 0) return;
+            const qC = num('.p-q-cartons'), qB = num('.p-q-boxes');
+            const unit = qC > 0 ? 'carton' : (qB > 0 ? 'box' : 'base');
+            row.querySelector('.p-punit').value = unit;
         }
 
         // عند اختيار صنف مسجل مسبقاً: جلب التعبئة والمواصفات وآخر أسعار شراء وبيع
@@ -370,8 +442,11 @@
             row.querySelector('.p-box-carton').value = d.a;
             row.querySelector('.p-strip-box').value = d.b;
             row.querySelector('.p-pills').value = d.c;
-            row.querySelector('.p-cost').value = Number(d.cost).toFixed(3);
-            row.querySelector('.p-sell').value = Number(d.sell).toFixed(3);
+            // الأسعار المحفوظة هي بالوحدة الأساسية، فنعرضها بها
+            row.querySelector('.p-punit').value = 'base';
+            row.dataset.unitManual = '';
+            row.querySelector('.p-cost').value = inputNum(d.cost);
+            row.querySelector('.p-sell').value = inputNum(d.sell);
             calculatePurRow(rowId);
         }
 
@@ -389,18 +464,49 @@
             const s1 = num('.p-box-carton'), s2 = num('.p-strip-box'), s3 = num('.p-pills');
             const qCartons = num('.p-q-cartons'), qBoxes = num('.p-q-boxes'), qPieces = num('.p-q-units');
             const cost = num('.p-cost'), sell = num('.p-sell');
+            const unit = row.querySelector('.p-punit').value || 'base';
             const pk = computePacking(dep, s1, s2, s3, qCartons, qBoxes, qPieces);
+
+            // تحويل السعر المُدخل (بأي وحدة) إلى سعر الوحدة الأساسية (شريط/قطعة)
+            const factor = unitFactor(dep, s1, s2, s3, unit) || 1;
+            const costBase = cost / factor;
+            const sellBase = sell / factor;
+
             const pricingUnits = pk.totalPieces / pk.baseUnitPieces;
-            const rowTotal = r3(pricingUnits * cost);
-            return { dep, s1, s2, s3, qCartons, qBoxes, qPieces, cost, sell, pk, pricingUnits, rowTotal };
+            const rowTotal = r3(pricingUnits * costBase);
+            return { dep, s1, s2, s3, qCartons, qBoxes, qPieces, cost, sell, unit, factor, costBase, sellBase, pk, pricingUnits, rowTotal };
         }
 
         function calculatePurRow(rowId) {
             const row = document.getElementById(`pur_row_${rowId}`);
             if (!row) return;
+            autoPickUnit(row);
             const r = readRow(row);
+            const L = unitLabels(r.dep);
+
             row.querySelector('.p-total').value = fmt(r.rowTotal);
             row.querySelector('.p-pieces-info').innerText = r.pk.totalPieces > 0 ? `إجمالي القطع: ${r.pk.totalPieces}` : '';
+
+            // تلميحات التحويل: يوضح للمستخدم كيف فهم النظام السعر
+            const costHint = row.querySelector('.p-cost-hint');
+            const sellHint = row.querySelector('.p-sell-hint');
+            costHint.className = 'price-hint p-cost-hint';
+            sellHint.className = 'price-hint p-sell-hint';
+            costHint.innerText = (r.unit !== 'base' && r.cost > 0) ? `= ${shortNum(r.costBase)} لكل ${L.base}` : '';
+
+            let sellText = (r.unit !== 'base' && r.sell > 0) ? `= ${shortNum(r.sellBase)} لكل ${L.base}` : '';
+            if (r.cost > 0 && r.sell > 0) {
+                if (r.sell < r.cost) {
+                    sellText += (sellText ? ' | ' : '') + '⚠ البيع أقل من الشراء';
+                    sellHint.classList.add('warn');
+                } else {
+                    const pct = (r.sell - r.cost) / r.cost * 100;
+                    sellText += (sellText ? ' | ' : '') + `ربح ${pct.toFixed(1)}%`;
+                    sellHint.classList.add('good');
+                }
+            }
+            sellHint.innerText = sellText;
+
             calculateSummary();
         }
 
@@ -423,6 +529,7 @@
 
         /* ===================== قراءة المشتريات السابقة ===================== */
         // استخراج بيانات السطر (التعبئة، الكميات، الأسعار) من وثيقة محفوظة، حتى القديمة منها
+        // cost و sell دائماً بالوحدة الأساسية (شريط للصيدلية / قطعة لغيرها)
         function derivePurchase(p) {
             const dep = p.department || 'المستلزمات';
             const isPharma = dep === 'الصيدلية';
@@ -447,14 +554,17 @@
             const baseUnitPieces = isPharma ? c : 1;
             const units = pieces / baseUnitPieces;
             const totalAmount = Number(p.totalAmount) || 0;
-            const cost = units > 0 ? totalAmount / units : 0;
+            // نفضّل سعر الوحدة المحفوظ بدقته الكاملة، وإلا نشتقه من الإجمالي
+            const cost = (p.unitCost !== undefined && p.unitCost !== null && p.unitCost !== '')
+                ? (Number(p.unitCost) || 0)
+                : (units > 0 ? totalAmount / units : 0);
 
             let sell = p.sellingPricePerStrip;
             if (sell === undefined || sell === null || sell === '') sell = (Number(p.sellingPrice ?? p.price ?? 0) || 0) / b;
             sell = Number(sell) || 0;
             if (p.qty3Unit !== 'piece' && !isPharma) sell = sell / c;
 
-            return { dep, a, b, c, pieces, qCartons, qBoxes, qPieces, cost, sell, totalAmount };
+            return { dep, a, b, c, pieces, qCartons, qBoxes, qPieces, cost, sell, totalAmount, unit: p.priceUnit };
         }
 
         function listenToPurchases() {
@@ -475,10 +585,16 @@
             });
         }
 
+        // مفتاح الفاتورة = رقمها + المورد، حتى لا تندمج فاتورتان متطابقتا الرقم من موردين مختلفين
+        function invoiceKeyOf(p) {
+            if (!p.invoiceNo) return 'old_' + p.id;
+            return p.invoiceNo + '||' + (p.supplier || p.company || '');
+        }
+
         function buildInvoices() {
             const map = {};
             cloudPurchases.forEach(p => {
-                const key = p.invoiceNo || ('old_' + p.id);
+                const key = invoiceKeyOf(p);
                 if (!map[key]) map[key] = { key, invoiceNo: p.invoiceNo || '(بدون رقم)', date: p.invoiceDate || p.date || '', supplier: p.supplier || p.company || '-', department: p.department || 'المستلزمات',
                     paymentType: p.paymentType || '-', taxRate: Number(p.taxRate) || 0, lines: [], total: 0, ts: 0 };
                 const inv = map[key];
@@ -505,6 +621,7 @@
                 const items = inv.lines.map(l => esc(l.itemName || l.name || '-')).slice(0, 3).join('، ') + (inv.lines.length > 3 ? ` +${inv.lines.length - 3}` : '');
                 const tag = inv.paymentType === 'آجل' ? 'tag-credit' : 'tag-cash';
                 const isEditingThis = editing && editing.key === inv.key;
+                // المفتاح يُمرَّر عبر data-key بدل تضمينه داخل نص onclick (لتفادي كسر الكود عند وجود علامات اقتباس)
                 return `<tr${isEditingThis ? ' style="background:#fffbeb;"' : ''}>
                     <td><strong>${esc(inv.invoiceNo)}</strong></td>
                     <td>${esc(inv.date || '-')}</td>
@@ -514,8 +631,8 @@
                     <td><span class="tag ${tag}">${esc(inv.paymentType)}</span></td>
                     <td style="font-weight:bold; color:#16a34a;">${fmt(inv.total)} د.أ</td>
                     <td>
-                        <button type="button" class="btn-edit" onclick="startEditInvoice('${esc(inv.key)}')">✏️ تعديل</button>
-                        <button type="button" class="btn-danger" onclick="deleteInvoice('${esc(inv.key)}')">🗑 حذف</button>
+                        <button type="button" class="btn-edit" data-key="${esc(inv.key)}" onclick="startEditInvoice(this.dataset.key)">✏️ تعديل</button>
+                        <button type="button" class="btn-danger" data-key="${esc(inv.key)}" onclick="deleteInvoice(this.dataset.key)">🗑 حذف</button>
                     </td></tr>`;
             }).join('');
         }
@@ -542,15 +659,16 @@
             const tEl = document.getElementById('purTaxRate');
             tEl.value = inv.taxRate; tEl.dataset.userEdited = '1';
 
-            updatePurTableHeaders();
             document.getElementById('purItemsBody').innerHTML = '';
+            updatePurTableHeaders();
             inv.lines.forEach(l => {
                 const d = derivePurchase(l);
                 addPurRow({
                     docId: l.id, timestamp: l.timestamp,
                     name: l.itemName || l.name || '', scientific: l.scientific && l.scientific !== '-' ? l.scientific : '',
                     company: l.company && l.company !== '-' ? l.company : '',
-                    a: d.a, b: d.b, c: d.c, qCartons: d.qCartons, qBoxes: d.qBoxes, qPieces: d.qPieces, cost: d.cost, sell: d.sell
+                    a: d.a, b: d.b, c: d.c, qCartons: d.qCartons, qBoxes: d.qBoxes, qPieces: d.qPieces,
+                    cost: d.cost, sell: d.sell, unit: d.unit
                 });
             });
 
@@ -606,12 +724,14 @@
 
             const base = Date.now();
             const docs = [];
+            const lossItems = [];
             for (let i = 0; i < rows.length; i++) {
                 const row = rows[i];
                 const name = row.querySelector('.p-name').value.trim();
                 const r = readRow(row);
                 if (!name) { alert(`الصنف رقم ${i + 1}: أدخل اسم الصنف.`); return; }
                 if (r.pk.totalPieces <= 0) { alert(`الصنف "${name}": الكمية المشتراة يجب أن تكون أكبر من صفر.`); return; }
+                if (r.cost > 0 && r.sell > 0 && r.sell < r.cost) lossItems.push(name);
 
                 const a = r.s1 > 0 ? r.s1 : 1, b = r.s2 > 0 ? r.s2 : 1, c = r.s3 > 0 ? r.s3 : 1;
                 const docId = row.dataset.docId || ('pur_' + base + '_' + i);
@@ -640,11 +760,18 @@
                     totalAmount: totalAmount,
                     taxRate: taxRate,
                     grandTotal: r3(totalAmount * (1 + taxRate / 100)),
-                    sellingPricePerStrip: r.sell,
-                    sellingPrice: r3(r.sell * b),
+                    // الأسعار تُخزَّن دائماً بالوحدة الأساسية (شريط للصيدلية / قطعة لغيرها) مهما كانت وحدة الإدخال
+                    unitCost: r6(r.costBase),
+                    priceUnit: r.unit,
+                    sellingPricePerStrip: r6(r.sellBase),
+                    sellingPrice: r3(r.sellBase * b),
                     timestamp: ts,
                     updatedAt: base
                 });
+            }
+
+            if (lossItems.length > 0) {
+                if (!confirm(`تنبيه: سعر البيع أقل من سعر الشراء للأصناف التالية:\n${lossItems.join('، ')}\n\nهل تريد المتابعة والحفظ؟`)) return;
             }
 
             const btn = document.getElementById('btnSavePurchase');
