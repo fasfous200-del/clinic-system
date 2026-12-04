@@ -62,6 +62,8 @@
         .tag { padding: 3px 8px; border-radius: 4px; font-size: 0.78rem; font-weight: bold; display: inline-block; }
         .tag-cash { background: #dcfce7; color: #15803d; }
         .tag-credit { background: #fee2e2; color: #991b1b; }
+        .tag-other { background: #e0e7ff; color: #3730a3; }
+        .pay-extra { display:none; }
     </style>
 </head>
 <body>
@@ -99,10 +101,22 @@
                 </div>
                 <div>
                     <label>طريقة الدفع:</label>
-                    <select id="purPaymentType">
+                    <select id="purPaymentType" onchange="onPaymentTypeChange()">
                         <option value="نقداً">💵 نقداً (Cash)</option>
-                        <option value="آجل">⏳ آجل (Credit)</option>
+                        <option value="آجل">⏳ آجل (دين - يُنشئ ذمة دائنة)</option>
+                        <option value="بطاقة">💳 بطاقة ائتمان/خصم</option>
+                        <option value="تحويل بنكي">🏦 تحويل بنكي</option>
+                        <option value="شيك">📝 شيك</option>
+                        <option value="محفظة إلكترونية">📱 محفظة إلكترونية</option>
                     </select>
+                </div>
+                <div class="pay-extra" id="payRefField">
+                    <label id="paymentRefLabel">رقم المرجع:</label>
+                    <input type="text" id="purPaymentRef" placeholder="رقم الشيك / عملية التحويل / آخر 4 أرقام">
+                </div>
+                <div class="pay-extra" id="dueDateField">
+                    <label>تاريخ الاستحقاق (للدين):</label>
+                    <input type="date" id="purDueDate">
                 </div>
                 <div>
                     <label id="taxLabel">ضريبة القيمة المضافة (%)</label>
@@ -199,17 +213,10 @@
         const r3 = (v) => Math.round((Number(v) + Number.EPSILON) * 1000) / 1000;
         const r6 = (v) => Math.round((Number(v) + Number.EPSILON) * 1000000) / 1000000;
         const fmt = (v) => (Number(v) || 0).toFixed(3);
-        // عرض رقم داخل خانة إدخال: بدقة حتى 6 منازل بدون أصفار زائدة (3 منازل على الأقل)
         const inputNum = (v) => r6(v).toFixed(6).replace(/0{1,3}$/, '');
-        // عرض مختصر للتلميحات (حتى 4 منازل)
         const shortNum = (v) => String(+(Number(v) || 0).toFixed(4));
         const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-        // نفس منطق التعبئة المستخدم في صفحة المبيعات والمخزون:
-        // الكرتونة = خانة1 × خانة2 × خانة3 قطعة
-        // المستلزمات وغيرها: الباكيت = خانة3 قطعة | الصيدلية: العلبة = خانة2 × خانة3 قطعة
-        // الخانة الثالثة من الكميات = قطع مفردة
-        // وحدة التسعير الأساسية (التي يُخزَّن بها السعر): الشريط للصيدلية، القطعة لباقي الأقسام
         function computePacking(dep, s1, s2, s3, qCartons, qBoxes, qPieces) {
             const a = s1 > 0 ? s1 : 1, b = s2 > 0 ? s2 : 1, c = s3 > 0 ? s3 : 1;
             const isPharma = (dep === 'الصيدلية');
@@ -220,7 +227,6 @@
             return { isPharma, cartonPieces, boxPieces, totalPieces, baseUnitPieces };
         }
 
-        // كم وحدة أساسية (شريط/قطعة) تحتوي الوحدة التي أُدخل بها السعر
         function unitFactor(dep, s1, s2, s3, unit) {
             const pk = computePacking(dep, s1, s2, s3, 0, 0, 0);
             if (unit === 'carton') return pk.cartonPieces / pk.baseUnitPieces;
@@ -240,7 +246,7 @@
         let clinicId = '';
         let cloudPurchases = [];
         let invoicesCache = [];
-        let editing = null; // { key, docIds: [] }
+        let editing = null;
         let taxLabelText = 'ضريبة القيمة المضافة', defaultTaxRate = 0;
 
         function newInvoiceNo() { return 'PUR-' + Date.now().toString().slice(-7); }
@@ -250,6 +256,9 @@
             document.getElementById('purInvoiceNo').value = newInvoiceNo();
             document.getElementById('purSupplier').value = '';
             document.getElementById('purPaymentType').value = 'نقداً';
+            document.getElementById('purPaymentRef').value = '';
+            document.getElementById('purDueDate').value = '';
+            onPaymentTypeChange();
             const t = document.getElementById('purTaxRate');
             t.value = defaultTaxRate; t.dataset.userEdited = '';
             document.getElementById('purDate').dataset.userEdited = '';
@@ -290,9 +299,9 @@
             updatePurTableHeaders();
             addPurRow();
             listenToPurchases();
+            onPaymentTypeChange();
         }
 
-        // ربط الضريبة بصفحة الإعدادات: الاسم (قيمة مضافة / مبيعات) والنسبة الافتراضية
         function listenToTaxSettings() {
             let main = null, legacy = null;
             const apply = () => {
@@ -331,7 +340,6 @@
             calculateAllPurRows();
         }
 
-        // تحديث أسماء خيارات وحدة السعر حسب القسم
         function refreshUnitOptions(row) {
             const dep = document.getElementById('purDepartment').value;
             const L = unitLabels(dep);
@@ -392,7 +400,6 @@
                 q('.p-box-carton', data.a); q('.p-strip-box', data.b); q('.p-pills', data.c);
                 q('.p-q-cartons', data.qCartons); q('.p-q-boxes', data.qBoxes); q('.p-q-units', data.qPieces);
 
-                // السعر يُعرض بنفس الوحدة التي أُدخل بها أصلاً (أو الوحدة الأساسية للفواتير القديمة)
                 const dep = document.getElementById('purDepartment').value;
                 const unit = ['base', 'box', 'carton'].includes(data.unit) ? data.unit : 'base';
                 const f = unitFactor(dep, data.a, data.b, data.c, unit);
@@ -406,7 +413,6 @@
             }
         }
 
-        // المستخدم غيّر وحدة السعر يدوياً: نُبقي الأرقام كما هي ونعيد تفسيرها بالوحدة الجديدة
         function onUnitManual(rowId) {
             const row = document.getElementById(`pur_row_${rowId}`);
             if (!row) return;
@@ -414,8 +420,6 @@
             calculatePurRow(rowId);
         }
 
-        // اختيار وحدة السعر تلقائياً حسب ما تم شراؤه (كراتين ← سعر الكرتونة، علب ← سعر العلبة، وإلا سعر القطعة)
-        // يعمل فقط قبل إدخال الأسعار وقبل أن يغيّر المستخدم الوحدة بنفسه
         function autoPickUnit(row) {
             if (row.dataset.unitManual === '1') return;
             const num = (s) => parseFloat(row.querySelector(s).value) || 0;
@@ -425,7 +429,6 @@
             row.querySelector('.p-punit').value = unit;
         }
 
-        // عند اختيار صنف مسجل مسبقاً: جلب التعبئة والمواصفات وآخر أسعار شراء وبيع
         function onPurItemChange(rowId) {
             const row = document.getElementById(`pur_row_${rowId}`);
             if (!row) return;
@@ -442,7 +445,6 @@
             row.querySelector('.p-box-carton').value = d.a;
             row.querySelector('.p-strip-box').value = d.b;
             row.querySelector('.p-pills').value = d.c;
-            // الأسعار المحفوظة هي بالوحدة الأساسية، فنعرضها بها
             row.querySelector('.p-punit').value = 'base';
             row.dataset.unitManual = '';
             row.querySelector('.p-cost').value = inputNum(d.cost);
@@ -467,7 +469,6 @@
             const unit = row.querySelector('.p-punit').value || 'base';
             const pk = computePacking(dep, s1, s2, s3, qCartons, qBoxes, qPieces);
 
-            // تحويل السعر المُدخل (بأي وحدة) إلى سعر الوحدة الأساسية (شريط/قطعة)
             const factor = unitFactor(dep, s1, s2, s3, unit) || 1;
             const costBase = cost / factor;
             const sellBase = sell / factor;
@@ -487,7 +488,6 @@
             row.querySelector('.p-total').value = fmt(r.rowTotal);
             row.querySelector('.p-pieces-info').innerText = r.pk.totalPieces > 0 ? `إجمالي القطع: ${r.pk.totalPieces}` : '';
 
-            // تلميحات التحويل: يوضح للمستخدم كيف فهم النظام السعر
             const costHint = row.querySelector('.p-cost-hint');
             const sellHint = row.querySelector('.p-sell-hint');
             costHint.className = 'price-hint p-cost-hint';
@@ -527,9 +527,177 @@
             document.getElementById('sumPurGrandTotal').innerText = fmt(r3(sub + tax)) + ' د.أ';
         }
 
+        /* ===================== خيارات الدفع والذمم ===================== */
+
+        function onPaymentTypeChange() {
+            const type = document.getElementById('purPaymentType').value;
+            const refField = document.getElementById('payRefField');
+            const due = document.getElementById('dueDateField');
+            const refLabel = document.getElementById('paymentRefLabel');
+
+            const needsRef = ['بطاقة', 'تحويل بنكي', 'شيك', 'محفظة إلكترونية'].includes(type);
+            refField.style.display = needsRef ? 'block' : 'none';
+
+            if (type === 'آجل') {
+                due.style.display = 'block';
+                if (!document.getElementById('purDueDate').value) {
+                    const d = new Date();
+                    d.setDate(d.getDate() + 30);
+                    document.getElementById('purDueDate').value = d.toISOString().slice(0, 10);
+                }
+            } else {
+                due.style.display = 'none';
+            }
+
+            const labels = {
+                'بطاقة': 'رقم المرجع / آخر 4 أرقام:',
+                'تحويل بنكي': 'رقم عملية التحويل:',
+                'شيك': 'رقم الشيك:',
+                'محفظة إلكترونية': 'رقم عملية المحفظة:'
+            };
+            if (refLabel) refLabel.innerText = labels[type] || 'رقم المرجع:';
+        }
+
+        function createsLiability(paymentType) {
+            return paymentType === 'آجل';
+        }
+
+        async function createPayableRecord(purchaseDocs, supplier, invoiceNo, invoiceDate, dueDate, paymentType, paymentRef, grandTotal, taxRate) {
+            if (!createsLiability(paymentType)) return null;
+
+            // تحقق من وجود ذمة سابقة بنفس الفاتورة والمورد
+            const existing = await db.collection("facility_payables")
+                .where("invoiceNo", "==", invoiceNo)
+                .where("supplier", "==", supplier)
+                .get();
+            if (!existing.empty) {
+                // تحديث بدلاً من التكرار
+                const batch = db.batch();
+                existing.forEach(doc => {
+                    const data = doc.data();
+                    const paid = Number(data.paidAmount) || 0;
+                    const remaining = Math.max(0, grandTotal - paid);
+                    let status = 'غير مدفوعة';
+                    if (remaining <= 0.001) status = 'مدفوعة';
+                    else if (paid > 0) status = 'مدفوعة جزئياً';
+                    batch.update(doc.ref, {
+                        originalAmount: grandTotal,
+                        remainingAmount: remaining,
+                        status,
+                        dueDate: dueDate || data.dueDate,
+                        paymentRef: paymentRef || data.paymentRef,
+                        itemCount: purchaseDocs.length,
+                        itemNames: purchaseDocs.map(d => d.itemName).join('، '),
+                        updatedAt: Date.now()
+                    });
+                });
+                await batch.commit();
+                return null;
+            }
+
+            const payableRef = db.collection("facility_payables").doc();
+            const payable = {
+                id: payableRef.id,
+                clinic_id: clinicId,
+                supplier: supplier,
+                invoiceNo: invoiceNo,
+                invoiceDate: invoiceDate,
+                dueDate: dueDate || '',
+                paymentType: paymentType,
+                paymentRef: paymentRef || '',
+                originalAmount: grandTotal,
+                paidAmount: 0,
+                remainingAmount: grandTotal,
+                status: 'غير مدفوعة',
+                taxRate: taxRate,
+                itemCount: purchaseDocs.length,
+                itemNames: purchaseDocs.map(d => d.itemName).join('، '),
+                department: purchaseDocs[0]?.department || '',
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+                payments: []
+            };
+
+            await db.collection("facility_payables").doc(payableRef.id).set(payable);
+            return payableRef.id;
+        }
+
+        async function updatePayableOnEdit(invoiceNo, supplier, newGrandTotal, paymentType, dueDate, paymentRef) {
+            const snap = await db.collection("facility_payables")
+                .where("invoiceNo", "==", invoiceNo)
+                .where("supplier", "==", supplier)
+                .get();
+
+            if (snap.empty) {
+                if (createsLiability(paymentType)) {
+                    // لم تكن هناك ذمة سابقة، ننشئ واحدة
+                    const docRef = db.collection("facility_payables").doc();
+                    await docRef.set({
+                        id: docRef.id,
+                        clinic_id: clinicId,
+                        supplier,
+                        invoiceNo,
+                        invoiceDate: document.getElementById('purDate').value,
+                        dueDate: dueDate || '',
+                        paymentType,
+                        paymentRef: paymentRef || '',
+                        originalAmount: newGrandTotal,
+                        paidAmount: 0,
+                        remainingAmount: newGrandTotal,
+                        status: 'غير مدفوعة',
+                        taxRate: parseFloat(document.getElementById('purTaxRate').value) || 0,
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                        payments: []
+                    });
+                }
+                return;
+            }
+
+            const batch = db.batch();
+            snap.forEach(doc => {
+                const data = doc.data();
+                if (createsLiability(paymentType)) {
+                    const paid = Number(data.paidAmount) || 0;
+                    const remaining = Math.max(0, newGrandTotal - paid);
+                    let status = 'غير مدفوعة';
+                    if (remaining <= 0.001) status = 'مدفوعة';
+                    else if (paid > 0) status = 'مدفوعة جزئياً';
+                    batch.update(doc.ref, {
+                        originalAmount: newGrandTotal,
+                        remainingAmount: remaining,
+                        status,
+                        dueDate: dueDate || data.dueDate,
+                        paymentRef: paymentRef || data.paymentRef,
+                        updatedAt: Date.now()
+                    });
+                } else {
+                    // تحولت إلى دفع نقدي/آخر، نحذف الذمة فقط إن لم يكن هناك دفعات
+                    if ((Number(data.paidAmount) || 0) === 0) {
+                        batch.delete(doc.ref);
+                    }
+                }
+            });
+            await batch.commit();
+        }
+
+        async function deletePayableOnInvoiceDelete(invoiceNo, supplier) {
+            const snap = await db.collection("facility_payables")
+                .where("invoiceNo", "==", invoiceNo)
+                .where("supplier", "==", supplier)
+                .get();
+            if (snap.empty) return;
+            const batch = db.batch();
+            snap.forEach(doc => {
+                const data = doc.data();
+                if ((Number(data.paidAmount) || 0) === 0) {
+                    batch.delete(doc.ref);
+                }
+            });
+            await batch.commit();
+        }
+
         /* ===================== قراءة المشتريات السابقة ===================== */
-        // استخراج بيانات السطر (التعبئة، الكميات، الأسعار) من وثيقة محفوظة، حتى القديمة منها
-        // cost و sell دائماً بالوحدة الأساسية (شريط للصيدلية / قطعة لغيرها)
         function derivePurchase(p) {
             const dep = p.department || 'المستلزمات';
             const isPharma = dep === 'الصيدلية';
@@ -554,7 +722,6 @@
             const baseUnitPieces = isPharma ? c : 1;
             const units = pieces / baseUnitPieces;
             const totalAmount = Number(p.totalAmount) || 0;
-            // نفضّل سعر الوحدة المحفوظ بدقته الكاملة، وإلا نشتقه من الإجمالي
             const cost = (p.unitCost !== undefined && p.unitCost !== null && p.unitCost !== '')
                 ? (Number(p.unitCost) || 0)
                 : (units > 0 ? totalAmount / units : 0);
@@ -570,7 +737,6 @@
         function listenToPurchases() {
             db.collection("facility_purchases").onSnapshot(snapshot => {
                 cloudPurchases = [];
-                // فواتير هذه العيادة + الفواتير القديمة التي لا تحمل clinic_id (ليمكن تصحيحها)
                 snapshot.forEach(doc => {
                     const d = { ...doc.data(), id: doc.id };
                     if (!d.clinic_id || !clinicId || d.clinic_id === clinicId) cloudPurchases.push(d);
@@ -585,7 +751,6 @@
             });
         }
 
-        // مفتاح الفاتورة = رقمها + المورد، حتى لا تندمج فاتورتان متطابقتا الرقم من موردين مختلفين
         function invoiceKeyOf(p) {
             if (!p.invoiceNo) return 'old_' + p.id;
             return p.invoiceNo + '||' + (p.supplier || p.company || '');
@@ -619,16 +784,18 @@
             }
             tbody.innerHTML = list.map(inv => {
                 const items = inv.lines.map(l => esc(l.itemName || l.name || '-')).slice(0, 3).join('، ') + (inv.lines.length > 3 ? ` +${inv.lines.length - 3}` : '');
-                const tag = inv.paymentType === 'آجل' ? 'tag-credit' : 'tag-cash';
+                let tag, tagText = inv.paymentType;
+                if (inv.paymentType === 'آجل') { tag = 'tag-credit'; tagText = '⏳ آجل'; }
+                else if (inv.paymentType === 'نقداً') { tag = 'tag-cash'; tagText = '💵 نقداً'; }
+                else { tag = 'tag-other'; }
                 const isEditingThis = editing && editing.key === inv.key;
-                // المفتاح يُمرَّر عبر data-key بدل تضمينه داخل نص onclick (لتفادي كسر الكود عند وجود علامات اقتباس)
                 return `<tr${isEditingThis ? ' style="background:#fffbeb;"' : ''}>
                     <td><strong>${esc(inv.invoiceNo)}</strong></td>
                     <td>${esc(inv.date || '-')}</td>
                     <td>${esc(inv.supplier)}</td>
                     <td>${esc(inv.department)}</td>
                     <td style="font-size:0.82rem;">${items} <small style="color:#64748b;">(${inv.lines.length})</small></td>
-                    <td><span class="tag ${tag}">${esc(inv.paymentType)}</span></td>
+                    <td><span class="tag ${tag}">${esc(tagText)}</span></td>
                     <td style="font-weight:bold; color:#16a34a;">${fmt(inv.total)} د.أ</td>
                     <td>
                         <button type="button" class="btn-edit" data-key="${esc(inv.key)}" onclick="startEditInvoice(this.dataset.key)">✏️ تعديل</button>
@@ -655,7 +822,10 @@
             document.getElementById('purInvoiceNo').value = inv.invoiceNo === '(بدون رقم)' ? '' : inv.invoiceNo;
             document.getElementById('purDate').value = first.invoiceDate || SysTime.today();
             document.getElementById('purDate').dataset.userEdited = '1';
-            document.getElementById('purPaymentType').value = first.paymentType === 'آجل' ? 'آجل' : 'نقداً';
+            document.getElementById('purPaymentType').value = first.paymentType || 'نقداً';
+            document.getElementById('purPaymentRef').value = first.paymentRef || '';
+            document.getElementById('purDueDate').value = first.dueDate || '';
+            onPaymentTypeChange();
             const tEl = document.getElementById('purTaxRate');
             tEl.value = inv.taxRate; tEl.dataset.userEdited = '1';
 
@@ -695,11 +865,12 @@
         async function deleteInvoice(key) {
             const inv = invoicesCache.find(i => i.key === key);
             if (!inv) return;
-            if (!confirm(`هل أنت متأكد من حذف الفاتورة ${inv.invoiceNo} نهائياً؟ سيتم خصم كمياتها من المخزون.`)) return;
+            if (!confirm(`هل أنت متأكد من حذف الفاتورة ${inv.invoiceNo} نهائياً؟ سيتم خصم كمياتها من المخزون وحذف الذمة المرتبطة (إن لم يكن عليها دفعات).`)) return;
             try {
                 const batch = db.batch();
                 inv.lines.forEach(l => batch.delete(db.collection("facility_purchases").doc(l.id)));
                 await batch.commit();
+                await deletePayableOnInvoiceDelete(inv.invoiceNo, inv.supplier);
                 if (editing && editing.key === key) cancelEdit();
                 alert('✔ تم حذف الفاتورة بنجاح.');
             } catch (err) {
@@ -720,6 +891,8 @@
             const invoiceNo = document.getElementById('purInvoiceNo').value.trim();
             const invoiceDate = document.getElementById('purDate').value;
             const paymentType = document.getElementById('purPaymentType').value;
+            const paymentRef = (document.getElementById('purPaymentRef').value || '').trim();
+            const dueDate = (document.getElementById('purDueDate').value || '');
             const taxRate = parseFloat(document.getElementById('purTaxRate').value) || 0;
 
             const base = Date.now();
@@ -749,6 +922,8 @@
                     invoiceNo: invoiceNo,
                     invoiceDate: invoiceDate,
                     paymentType: paymentType,
+                    paymentRef: paymentRef,
+                    dueDate: dueDate,
                     boxesPerCarton: a,
                     stripsPerBox: b,
                     pillsPerStrip: c,
@@ -760,7 +935,6 @@
                     totalAmount: totalAmount,
                     taxRate: taxRate,
                     grandTotal: r3(totalAmount * (1 + taxRate / 100)),
-                    // الأسعار تُخزَّن دائماً بالوحدة الأساسية (شريط للصيدلية / قطعة لغيرها) مهما كانت وحدة الإدخال
                     unitCost: r6(r.costBase),
                     priceUnit: r.unit,
                     sellingPricePerStrip: r6(r.sellBase),
@@ -774,18 +948,28 @@
                 if (!confirm(`تنبيه: سعر البيع أقل من سعر الشراء للأصناف التالية:\n${lossItems.join('، ')}\n\nهل تريد المتابعة والحفظ؟`)) return;
             }
 
+            // حساب الإجمالي الشامل للفاتورة
+            const subTotal = docs.reduce((s, d) => s + (Number(d.totalAmount) || 0), 0);
+            const grandTotal = r3(subTotal * (1 + taxRate / 100));
+
             const btn = document.getElementById('btnSavePurchase');
             btn.disabled = true;
             try {
                 const batch = db.batch();
                 docs.forEach(d => batch.set(db.collection("facility_purchases").doc(d.id), d, { merge: true }));
 
-                // أصناف حُذفت من الفاتورة أثناء التعديل
                 if (editing) {
                     const keep = new Set(docs.map(d => d.id));
                     editing.docIds.filter(id => !keep.has(id)).forEach(id => batch.delete(db.collection("facility_purchases").doc(id)));
                 }
                 await batch.commit();
+
+                // إدارة الذمم الدائنة
+                if (editing) {
+                    await updatePayableOnEdit(invoiceNo, supplier, grandTotal, paymentType, dueDate, paymentRef);
+                } else {
+                    await createPayableRecord(docs, supplier, invoiceNo, invoiceDate, dueDate, paymentType, paymentRef, grandTotal, taxRate);
+                }
 
                 alert(editing ? '✔ تم حفظ تعديلات الفاتورة وتحديث المخزون بنجاح!' : '✔ تم حفظ فاتورة الشراء وإضافة الأصناف للمخزون بنجاح!');
                 editing = null;
