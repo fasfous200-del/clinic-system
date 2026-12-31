@@ -41,6 +41,7 @@
         .btn-add { background: #2563eb; } .btn-add:hover { background: #1d4ed8; }
         .btn-edit { background: #0284c7; color: white; padding: 6px 12px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
         .btn-pay { background: #16a34a; color: white; padding: 6px 12px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        .btn-print { background: #7c3aed; color: white; padding: 6px 10px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
         .btn-danger { background: #ef4444; color: white; padding: 6px 10px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
         table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 10px; }
         th, td { padding: 10px 8px; text-align: right; border-bottom: 1px solid #e2e8f0; }
@@ -216,14 +217,20 @@
     <script>
         const fmt = (v) => (Number(v) || 0).toFixed(3);
         const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const normalizeId = (v) => String(v == null ? '' : v).trim().replace(/\s+/g, '').toLowerCase();
 
         let clinicId = '', allReceivables = [], allPatients = [], currentPaymentTarget = null;
         let currentSource = 'patient', pickedPatient = null;
+        let facilityName = 'المركز الطبي';
 
         async function init() {
             const u = localStorage.getItem('user');
             const cu = u ? JSON.parse(u) : null;
             clinicId = localStorage.getItem('current_clinic_id') || (cu && (cu.clinic_id || cu.owner_username || cu.username)) || '';
+            try {
+                const sd = await db.collection("sys_settings").doc(clinicId).get();
+                if (sd.exists && sd.data().facility_name) facilityName = sd.data().facility_name;
+            } catch(e) {}
             await Promise.all([loadReceivables(), loadPatients()]);
         }
 
@@ -256,7 +263,6 @@
             if (!r.dueDate || r.status === 'مدفوعة') return false;
             return new Date(r.dueDate) < new Date() && (Number(r.remainingAmount) || 0) > 0;
         }
-        function normalizeId(v) { return String(v == null ? '' : v).trim().replace(/\s+/g, '').toLowerCase(); }
 
         function findDuplicateReceivable(customerId, excludeId) {
             const k = normalizeId(customerId); if (!k) return null;
@@ -316,6 +322,7 @@
                     <td>
                         ${canPay ? `<button class="btn-pay" onclick="openPayModal('${r.id}')">💰 تحصيل</button>` : ''}
                         <button class="btn-edit" onclick="showHistory('${r.id}')">📋 سجل</button>
+                        <button class="btn-print" onclick="printReceivable('${r.id}')">🖨️</button>
                         <button class="btn-danger" onclick="deleteReceivable('${r.id}')">🗑</button>
                     </td>
                 </tr>`;
@@ -444,14 +451,11 @@
             const notes = document.getElementById('addNotes').value.trim();
             if (!invoiceNo) { alert('أدخل رقم الفاتورة.'); return; }
             if (amount <= 0) { alert('أدخل مبلغاً صحيحاً.'); return; }
-
             const invDup = allReceivables.find(r => String(r.invoiceNo || '').trim() === invoiceNo);
             if (invDup) {
                 if (!confirm(`⚠️ رقم الفاتورة "${invoiceNo}" مستخدم للعميل "${invDup.customer}". المتابعة؟`)) return;
             }
-
             let customerName = '', customerId = '', customerType = 'external', patientId = '', fileNumber = '', phone = '';
-
             if (currentSource === 'patient') {
                 if (!pickedPatient) { alert('اختر مريضاً من القائمة أولاً.'); return; }
                 customerName = pickedPatient.name || '';
@@ -472,7 +476,6 @@
                 }
                 customerType = 'external';
             }
-
             try {
                 const ref = db.collection("facility_receivables").doc();
                 await ref.set({
@@ -568,6 +571,60 @@
                     ${pay.ref ? `<br><span style="color:#64748b;font-size:0.82rem;">مرجع: ${esc(pay.ref)}</span>` : ''}
                 </div>`).join('');
             document.getElementById('historyModal').classList.add('active');
+        }
+
+        /* ============ طباعة الذمة ============ */
+        function printReceivable(id) {
+            const r = allReceivables.find(x => x.id === id);
+            if (!r) return;
+            const payments = r.payments || [];
+            const w = window.open('', '_blank');
+            w.document.write(`
+                <!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8">
+                <title>ذمة ${esc(r.invoiceNo)}</title>
+                <style>
+                    @page { size: A4; margin: 1.5cm; }
+                    body { font-family: 'Segoe UI', Tahoma, sans-serif; color: #111; margin: 0; }
+                    .header { text-align: center; border-bottom: 3px solid #16a34a; padding-bottom: 12px; margin-bottom: 20px; }
+                    .header h1 { margin: 0; font-size: 1.3rem; color: #16a34a; }
+                    .info { background: #f0fdf4; padding: 12px; border-radius: 6px; margin-bottom: 15px; font-size: 0.9rem; line-height: 1.8; }
+                    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+                    th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: right; }
+                    th { background: #1e293b; color: white; }
+                    .num { direction: ltr; text-align: left; }
+                    .footer { margin-top: 30px; text-align: center; font-size: 0.78rem; color: #777; border-top: 1px solid #ddd; padding-top: 10px; }
+                </style></head><body>
+                    <div class="header"><h1>${esc(facilityName || 'المركز الطبي')}</h1><div>كشف ذمة مدينة</div></div>
+                    <div class="info">
+                        <div><strong>العميل:</strong> ${esc(r.customer)}</div>
+                        <div><strong>رقم الهوية:</strong> ${esc(r.customer_id_number || r.patient_national_id || '-')}</div>
+                        <div><strong>رقم الفاتورة:</strong> ${esc(r.invoiceNo)}</div>
+                        <div><strong>التاريخ:</strong> ${esc(r.invoiceDate || '-')} — <strong>الاستحقاق:</strong> ${esc(r.dueDate || '-')}</div>
+                        <div><strong>الحالة:</strong> ${esc(r.status)}</div>
+                    </div>
+                    <table>
+                        <tr><th>المبلغ الأصلي</th><td class="num">${fmt(r.originalAmount)}</td></tr>
+                        <tr><th>المحصّل</th><td class="num">${fmt(r.paidAmount)}</td></tr>
+                        <tr><th>المتبقي</th><td class="num" style="color:#b91c1c; font-weight:bold;">${fmt(r.remainingAmount)}</td></tr>
+                    </table>
+                    ${payments.length > 0 ? `
+                        <h3 style="margin-top:20px; font-size:0.95rem;">سجل التحصيلات</h3>
+                        <table>
+                            <thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>مرجع</th></tr></thead>
+                            <tbody>
+                                ${payments.map(p => `<tr>
+                                    <td>${esc(p.date)}</td>
+                                    <td class="num">${fmt(p.amount)}</td>
+                                    <td>${esc(p.method)}</td>
+                                    <td>${esc(p.ref || '-')}</td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    ` : ''}
+                    <div class="footer">تمت الطباعة: ${new Date().toLocaleString('ar-EG')}</div>
+                </body></html>`);
+            w.document.close();
+            setTimeout(() => { w.focus(); w.print(); }, 300);
         }
 
         document.addEventListener('click', (e) => {
