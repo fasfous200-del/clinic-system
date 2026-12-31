@@ -23,7 +23,6 @@
     <style>
         body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #eef2f5; margin: 0; padding: 20px; color: #333; }
         .close-btn { position: fixed; top: 15px; left: 15px; background: #e74c3c; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 1.4rem; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 9999; }
-        .close-btn:hover { background: #c0392b; }
         .card { background: white; border-radius: 12px; padding: 22px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 25px; max-width: 1400px; margin-left: auto; margin-right: auto; }
         h2 { color: #b91c1c; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0; }
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
@@ -31,23 +30,18 @@
         .stat-card .label { font-size: 0.85rem; color: #7f1d1d; font-weight: bold; }
         .stat-card .value { font-size: 1.6rem; color: #b91c1c; font-weight: bold; margin-top: 8px; }
         .stat-card.green { background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-color: #bbf7d0; }
-        .stat-card.green .label { color: #14532d; }
-        .stat-card.green .value { color: #15803d; }
+        .stat-card.green .label { color: #14532d; } .stat-card.green .value { color: #15803d; }
         .stat-card.amber { background: linear-gradient(135deg, #fffbeb, #fef3c7); border-color: #fde68a; }
-        .stat-card.amber .label { color: #78350f; }
-        .stat-card.amber .value { color: #b45309; }
+        .stat-card.amber .label { color: #78350f; } .stat-card.amber .value { color: #b45309; }
         .stat-card.rose { background: linear-gradient(135deg,#fff1f2,#ffe4e6); border-color:#fecdd3; }
-        .stat-card.rose .label { color:#9f1239; }
-        .stat-card.rose .value { color:#9f1239; }
-
+        .stat-card.rose .label { color:#9f1239; } .stat-card.rose .value { color:#9f1239; }
         .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; align-items: center; }
         .filters input, .filters select { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; }
         .btn { background: #16a085; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; }
-        .btn:hover { background: #138d75; }
+        .btn-add { background: #2563eb; } .btn-add:hover { background: #1d4ed8; }
         .btn-edit { background: #0284c7; color: white; padding: 6px 12px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
         .btn-pay { background: #16a34a; color: white; padding: 6px 12px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
         .btn-danger { background: #ef4444; color: white; padding: 6px 10px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
-
         table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 10px; }
         th, td { padding: 10px 8px; text-align: right; border-bottom: 1px solid #e2e8f0; }
         th { background: #1e293b; color: white; font-size: 0.82rem; }
@@ -57,10 +51,9 @@
         .tag-paid { background: #dcfce7; color: #15803d; }
         .tag-overdue { background: #fecaca; color: #7f1d1d; animation: pulse 2s infinite; }
         @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.6;} }
-
         .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; padding: 20px; }
         .modal-overlay.active { display: flex; }
-        .modal { background: white; border-radius: 12px; padding: 25px; max-width: 550px; width: 100%; max-height: 90vh; overflow-y: auto; }
+        .modal { background: white; border-radius: 12px; padding: 25px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; }
         .modal h3 { margin-top: 0; color: #1e293b; }
         .modal label { display: block; font-size: 0.85rem; font-weight: bold; margin: 12px 0 5px; color: #475569; }
         .modal input, .modal select, .modal textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; box-sizing: border-box; }
@@ -68,6 +61,24 @@
         .modal .btn-cancel { background: #64748b; }
         .history-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 0.88rem; }
         .history-item strong { color: #16a34a; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .customer-picker { position: relative; }
+        .customer-picker input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; box-sizing: border-box; }
+        .customer-picker .suggestions { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,0.12); max-height: 240px; overflow-y: auto; z-index: 200; display: none; }
+        .customer-picker .suggestions.open { display: block; }
+        .suggestion-item { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 0.88rem; }
+        .suggestion-item:hover { background: #fef2f2; }
+        .suggestion-item .s-name { font-weight: bold; color: #1e293b; }
+        .suggestion-item .s-meta { font-size: 0.75rem; color: #64748b; margin-top: 3px; }
+        .suggestion-item .s-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.68rem; font-weight: bold; margin-left: 5px; background: #fee2e2; color: #991b1b; }
+        .picked-customer-info { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 0.85rem; display: none; }
+        .picked-customer-info.show { display: block; }
+        .picked-customer-info .p-name { font-weight: bold; color: #991b1b; font-size: 0.95rem; }
+        .picked-customer-info .p-meta { color: #475569; margin-top: 3px; font-size: 0.8rem; }
+        .picked-customer-info .btn-clear { background: #ef4444; color: white; border: none; padding: 4px 10px; border-radius: 5px; font-size: 0.75rem; cursor: pointer; margin-top: 6px; }
+        .warn-box { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px 12px; border-radius: 8px; font-size: 0.85rem; margin-top: 8px; display: none; }
+        .warn-box.show { display: block; }
+        .warn-box.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
     </style>
 </head>
 <body>
@@ -75,33 +86,18 @@
 
     <div class="card">
         <h2>📉 الذمم الدائنة (المستحقة للموردين)</h2>
-        <p style="color:#64748b; font-size:0.9rem;">تُنشأ هذه الذمم تلقائياً عند تسجيل فاتورة مشتريات بطريقة دفع "آجل (دين)". يمكنك هنا متابعة المدفوعات وتسجيل دفعات جديدة.</p>
+        <p style="color:#64748b; font-size:0.9rem;">إدارة المستحقات للموردين. اختر مورداً مسجلاً سابقاً أو أضف مورداً جديداً — مع منع التكرار برقم التسجيل/الهوية.</p>
 
         <div class="stats-grid">
-            <div class="stat-card">
-                <div class="label">إجمالي المستحق</div>
-                <div class="value" id="statTotal">0.000 د.أ</div>
-            </div>
-            <div class="stat-card amber">
-                <div class="label">المتبقي غير المدفوع</div>
-                <div class="value" id="statUnpaid">0.000 د.أ</div>
-            </div>
-            <div class="stat-card green">
-                <div class="label">إجمالي المدفوع</div>
-                <div class="value" id="statPaid">0.000 د.أ</div>
-            </div>
-            <div class="stat-card">
-                <div class="label">عدد الذمم</div>
-                <div class="value" id="statCount">0</div>
-            </div>
-            <div class="stat-card rose">
-                <div class="label">متأخرة عن السداد</div>
-                <div class="value" id="statOverdue">0</div>
-            </div>
+            <div class="stat-card"><div class="label">إجمالي المستحق</div><div class="value" id="statTotal">0.000 د.أ</div></div>
+            <div class="stat-card amber"><div class="label">المتبقي غير المدفوع</div><div class="value" id="statUnpaid">0.000 د.أ</div></div>
+            <div class="stat-card green"><div class="label">إجمالي المدفوع</div><div class="value" id="statPaid">0.000 د.أ</div></div>
+            <div class="stat-card"><div class="label">عدد الذمم</div><div class="value" id="statCount">0</div></div>
+            <div class="stat-card rose"><div class="label">متأخرة عن السداد</div><div class="value" id="statOverdue">0</div></div>
         </div>
 
         <div class="filters">
-            <input type="text" id="searchBox" placeholder="🔍 بحث بالمورد أو رقم الفاتورة..." style="flex:1; min-width:220px;" oninput="renderPayables()">
+            <input type="text" id="searchBox" placeholder="🔍 بحث بالمورد أو رقم التسجيل أو رقم الفاتورة..." style="flex:1; min-width:220px;" oninput="renderPayables()">
             <select id="statusFilter" onchange="renderPayables()">
                 <option value="">كل الحالات</option>
                 <option value="غير مدفوعة">غير مدفوعة</option>
@@ -109,6 +105,7 @@
                 <option value="مدفوعة">مدفوعة</option>
                 <option value="overdue">متأخرة فقط</option>
             </select>
+            <button class="btn btn-add" onclick="openAddModal()">➕ إضافة ذمة جديدة</button>
             <button class="btn" onclick="loadPayables()">🔄 تحديث</button>
         </div>
 
@@ -116,33 +113,23 @@
             <table>
                 <thead>
                     <tr>
-                        <th>المورد</th>
-                        <th>رقم الفاتورة</th>
-                        <th>تاريخ الفاتورة</th>
-                        <th>الاستحقاق</th>
-                        <th>المبلغ الأصلي</th>
-                        <th>المدفوع</th>
-                        <th>المتبقي</th>
-                        <th>الحالة</th>
-                        <th>إجراء</th>
+                        <th>المورد</th><th>رقم التسجيل / الهوية</th><th>رقم الفاتورة</th>
+                        <th>تاريخ الفاتورة</th><th>الاستحقاق</th><th>المبلغ الأصلي</th>
+                        <th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>إجراء</th>
                     </tr>
                 </thead>
-                <tbody id="payablesBody">
-                    <tr><td colspan="9" style="text-align:center;color:#888;">جاري التحميل...</td></tr>
-                </tbody>
+                <tbody id="payablesBody"><tr><td colspan="10" style="text-align:center;color:#888;">جاري التحميل...</td></tr></tbody>
             </table>
         </div>
     </div>
 
-    <!-- Modal: تسجيل دفعة -->
+    <!-- Modal: دفعة -->
     <div class="modal-overlay" id="payModal">
         <div class="modal">
             <h3>💰 تسجيل دفعة</h3>
             <div id="payModalInfo" style="background:#f1f5f9; padding:12px; border-radius:8px; margin-bottom:15px; font-size:0.9rem; line-height:1.7;"></div>
-            <label>المبلغ المدفوع:</label>
-            <input type="number" id="payAmount" step="any" min="0.001">
-            <label>تاريخ الدفع:</label>
-            <input type="date" id="payDate">
+            <label>المبلغ المدفوع:</label><input type="number" id="payAmount" step="any" min="0.001">
+            <label>تاريخ الدفع:</label><input type="date" id="payDate">
             <label>طريقة الدفع:</label>
             <select id="payMethod">
                 <option value="نقداً">💵 نقداً</option>
@@ -151,11 +138,60 @@
                 <option value="شيك">📝 شيك</option>
                 <option value="محفظة إلكترونية">📱 محفظة إلكترونية</option>
             </select>
-            <label>رقم المرجع / ملاحظات:</label>
-            <input type="text" id="payRef" placeholder="اختياري">
+            <label>رقم المرجع / ملاحظات:</label><input type="text" id="payRef" placeholder="اختياري">
             <div class="actions">
                 <button class="btn btn-cancel" onclick="closePayModal()">إلغاء</button>
                 <button class="btn btn-pay" onclick="submitPayment()">✅ تسجيل الدفعة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: إضافة ذمة -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal">
+            <h3>➕ إضافة ذمة دائنة جديدة (فاتورة مورد)</h3>
+
+            <label>ابحث عن مورد مسجل سابقاً (اختياري — للاختيار السريع):</label>
+            <div class="customer-picker">
+                <input type="text" id="supplierSearchInput" placeholder="🔍 اكتب اسم المورد أو رقم التسجيل..." autocomplete="off" oninput="searchSupplierForPayable()" onfocus="searchSupplierForPayable()">
+                <div class="suggestions" id="supplierSuggestions"></div>
+            </div>
+            <div class="picked-customer-info" id="pickedSupplierInfo"></div>
+
+            <div class="warn-box info show" style="margin-top:10px;">
+                💡 <strong>ملاحظة:</strong> إذا اخترت مورداً من القائمة، سيتم ملء البيانات تلقائياً. أما إذا أدخلت اسماً جديداً، فيجب إدخال رقم التسجيل/الهوية لمنع التكرار.
+            </div>
+
+            <hr style="border:none; border-top:1px solid #e2e8f0; margin:15px 0;">
+
+            <label>اسم المورد: <span style="color:#ef4444;">*</span></label>
+            <input type="text" id="addSupplierName" placeholder="اسم المورد أو الشركة">
+
+            <label>رقم التسجيل / رقم الهوية / رقم الشركة: <span style="color:#ef4444;">*</span></label>
+            <input type="text" id="addSupplierId" placeholder="رقم تسجيل المورد أو رقم الهوية الوطنية">
+            <small style="color:#64748b; font-size:0.78rem;">⚠️ هذا الرقم إلزامي لمنع تسجيل نفس المورد مرتين.</small>
+
+            <label>رقم الهاتف (اختياري):</label>
+            <input type="text" id="addSupplierPhone" placeholder="07xxxxxxxx">
+
+            <div class="warn-box" id="supplierDupWarning"></div>
+
+            <hr style="border:none; border-top:1px solid #e2e8f0; margin:15px 0;">
+
+            <label>رقم الفاتورة: <span style="color:#ef4444;">*</span></label>
+            <input type="text" id="addInvoiceNo" required>
+            <div class="grid-2">
+                <div><label>تاريخ الفاتورة:</label><input type="date" id="addInvoiceDate"></div>
+                <div><label>تاريخ الاستحقاق:</label><input type="date" id="addDueDate"></div>
+            </div>
+            <label>المبلغ المستحق: <span style="color:#ef4444;">*</span></label>
+            <input type="number" id="addAmount" step="any" min="0.001" required>
+            <label>البيان / الوصف:</label>
+            <textarea id="addNotes" rows="2" placeholder="اختياري"></textarea>
+
+            <div class="actions">
+                <button class="btn btn-cancel" onclick="document.getElementById('addModal').classList.remove('active')">إلغاء</button>
+                <button class="btn btn-pay" onclick="submitAdd()">✅ إضافة الذمة</button>
             </div>
         </div>
     </div>
@@ -176,14 +212,12 @@
         const fmt = (v) => (Number(v) || 0).toFixed(3);
         const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-        let clinicId = '';
-        let allPayables = [];
-        let currentPaymentTarget = null;
+        let clinicId = '', allPayables = [], allSuppliers = [], currentPaymentTarget = null;
 
         async function init() {
-            const currentUserStr = localStorage.getItem('user');
-            const currentUser = currentUserStr ? JSON.parse(currentUserStr) : null;
-            clinicId = localStorage.getItem('current_clinic_id') || (currentUser && (currentUser.clinic_id || currentUser.owner_username || currentUser.username)) || '';
+            const u = localStorage.getItem('user');
+            const cu = u ? JSON.parse(u) : null;
+            clinicId = localStorage.getItem('current_clinic_id') || (cu && (cu.clinic_id || cu.owner_username || cu.username)) || '';
             await loadPayables();
         }
 
@@ -196,18 +230,42 @@
                     if (!d.clinic_id || !clinicId || d.clinic_id === clinicId) allPayables.push(d);
                 });
                 allPayables.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                renderPayables();
-                renderStats();
+
+                // بناء قائمة الموردين الفريدين من الذمم
+                const map = new Map();
+                allPayables.forEach(p => {
+                    const key = normalizeId(p.supplier_id_number) || String(p.supplier || '').toLowerCase();
+                    if (!key) return;
+                    if (!map.has(key)) {
+                        map.set(key, {
+                            name: p.supplier || '',
+                            idNumber: p.supplier_id_number || '',
+                            phone: p.supplier_phone || '',
+                            count: 0, totalRemaining: 0
+                        });
+                    }
+                    const s = map.get(key);
+                    s.count++;
+                    s.totalRemaining += (Number(p.remainingAmount) || 0);
+                });
+                allSuppliers = [...map.values()];
+
+                renderPayables(); renderStats();
             } catch (e) {
                 console.error(e);
-                document.getElementById('payablesBody').innerHTML = `<tr><td colspan="9" style="text-align:center;color:#c0392b;">تعذر تحميل الذمم.</td></tr>`;
+                document.getElementById('payablesBody').innerHTML = `<tr><td colspan="10" style="text-align:center;color:#c0392b;">تعذر تحميل الذمم.</td></tr>`;
             }
         }
 
         function isOverdue(p) {
-            if (!p.dueDate) return false;
-            if (p.status === 'مدفوعة') return false;
+            if (!p.dueDate || p.status === 'مدفوعة') return false;
             return new Date(p.dueDate) < new Date() && (Number(p.remainingAmount) || 0) > 0;
+        }
+        function normalizeId(v) { return String(v == null ? '' : v).trim().replace(/\s+/g, '').toLowerCase(); }
+
+        function findDuplicatePayable(supplierId, excludeId) {
+            const k = normalizeId(supplierId); if (!k) return null;
+            return allPayables.find(p => p.id !== excludeId && normalizeId(p.supplier_id_number) === k);
         }
 
         function renderStats() {
@@ -229,24 +287,25 @@
             const q = document.getElementById('searchBox').value.toLowerCase().trim();
             const filter = document.getElementById('statusFilter').value;
             let list = allPayables.filter(p => {
-                if (q && !String(p.supplier || '').toLowerCase().includes(q) && !String(p.invoiceNo || '').toLowerCase().includes(q)) return false;
+                if (q) {
+                    const hay = [p.supplier, p.invoiceNo, p.supplier_id_number].map(x => String(x || '').toLowerCase()).join(' ');
+                    if (!hay.includes(q)) return false;
+                }
                 if (filter === 'overdue') return isOverdue(p);
                 if (filter && p.status !== filter) return false;
                 return true;
             });
-
             const tbody = document.getElementById('payablesBody');
-            if (list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#888;">لا توجد ذمم مطابقة.</td></tr>`;
-                return;
-            }
+            if (list.length === 0) { tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:#888;">لا توجد ذمم مطابقة.</td></tr>`; return; }
             tbody.innerHTML = list.map(p => {
                 const overdue = isOverdue(p);
                 const statusClass = overdue ? 'tag-overdue' : (p.status === 'مدفوعة' ? 'tag-paid' : p.status === 'مدفوعة جزئياً' ? 'tag-partial' : 'tag-unpaid');
                 const statusText = overdue ? '⚠ متأخرة' : p.status;
                 const canPay = p.status !== 'مدفوعة';
+                const idNumber = p.supplier_id_number || '-';
                 return `<tr>
                     <td><strong>${esc(p.supplier)}</strong></td>
+                    <td>${esc(idNumber)}</td>
                     <td>${esc(p.invoiceNo)}</td>
                     <td>${esc(p.invoiceDate || '-')}</td>
                     <td>${esc(p.dueDate || '-')}</td>
@@ -257,9 +316,137 @@
                     <td>
                         ${canPay ? `<button class="btn-pay" onclick="openPayModal('${p.id}')">💰 دفعة</button>` : ''}
                         <button class="btn-edit" onclick="showHistory('${p.id}')">📋 سجل</button>
+                        <button class="btn-danger" onclick="deletePayable('${p.id}')">🗑</button>
                     </td>
                 </tr>`;
             }).join('');
+        }
+
+        function openAddModal() {
+            const today = new Date().toISOString().slice(0, 10);
+            const d30 = new Date(); d30.setDate(d30.getDate() + 30);
+            document.getElementById('supplierSearchInput').value = '';
+            document.getElementById('supplierSuggestions').classList.remove('open');
+            document.getElementById('supplierSuggestions').innerHTML = '';
+            document.getElementById('pickedSupplierInfo').classList.remove('show');
+            document.getElementById('addSupplierName').value = '';
+            document.getElementById('addSupplierId').value = '';
+            document.getElementById('addSupplierPhone').value = '';
+            document.getElementById('supplierDupWarning').classList.remove('show');
+            document.getElementById('addInvoiceNo').value = 'PAY-' + Date.now().toString().slice(-7);
+            document.getElementById('addInvoiceDate').value = today;
+            document.getElementById('addDueDate').value = d30.toISOString().slice(0, 10);
+            document.getElementById('addAmount').value = '';
+            document.getElementById('addNotes').value = '';
+            document.getElementById('addModal').classList.add('active');
+            setTimeout(() => document.getElementById('supplierSearchInput').focus(), 150);
+        }
+
+        function searchSupplierForPayable() {
+            const q = document.getElementById('supplierSearchInput').value.toLowerCase().trim();
+            const box = document.getElementById('supplierSuggestions');
+            if (!q) {
+                showSupplierSuggestions(allSuppliers.slice(0, 8)); return;
+            }
+            const matches = allSuppliers.filter(s => {
+                const hay = [s.name, s.idNumber, s.phone].map(x => String(x || '').toLowerCase()).join(' ');
+                return hay.includes(q);
+            }).slice(0, 10);
+            showSupplierSuggestions(matches);
+        }
+
+        function showSupplierSuggestions(list) {
+            const box = document.getElementById('supplierSuggestions');
+            if (!list || list.length === 0) {
+                box.innerHTML = `<div class="suggestion-item" style="color:#94a3b8; cursor:default;">لا يوجد مورد مسجل — أدخل بيانات المورد الجديد أدناه</div>`;
+                box.classList.add('open'); return;
+            }
+            box.innerHTML = list.map(s => `
+                <div class="suggestion-item" onclick="pickSupplier('${esc(s.idNumber)}')">
+                    <div class="s-name">${esc(s.name)} <span class="s-badge">🏭 مورد</span></div>
+                    <div class="s-meta">🆔 ${esc(s.idNumber)} • ${s.count} ذمة • المتبقي: ${fmt(s.totalRemaining)} د.أ</div>
+                </div>`).join('');
+            box.classList.add('open');
+        }
+
+        function pickSupplier(idNumber) {
+            const s = allSuppliers.find(x => normalizeId(x.idNumber) === normalizeId(idNumber));
+            if (!s) return;
+            document.getElementById('supplierSearchInput').value = s.name;
+            document.getElementById('supplierSuggestions').classList.remove('open');
+            document.getElementById('addSupplierName').value = s.name;
+            document.getElementById('addSupplierId').value = s.idNumber;
+            document.getElementById('addSupplierPhone').value = s.phone || '';
+            document.getElementById('supplierDupWarning').classList.remove('show');
+            const info = document.getElementById('pickedSupplierInfo');
+            info.innerHTML = `<div class="p-name">✅ ${esc(s.name)}</div>
+                <div class="p-meta">🆔 ${esc(s.idNumber)} • لديه ${s.count} ذمة سابقة (متبقي ${fmt(s.totalRemaining)} د.أ)</div>
+                <button class="btn-clear" onclick="clearPickedSupplier()">✕ إلغاء الاختيار</button>`;
+            info.classList.add('show');
+        }
+
+        function clearPickedSupplier() {
+            document.getElementById('supplierSearchInput').value = '';
+            document.getElementById('pickedSupplierInfo').classList.remove('show');
+            document.getElementById('addSupplierName').value = '';
+            document.getElementById('addSupplierId').value = '';
+            document.getElementById('addSupplierPhone').value = '';
+        }
+
+        function checkSupplierDuplicate() {
+            const idVal = document.getElementById('addSupplierId').value.trim();
+            const warn = document.getElementById('supplierDupWarning');
+            if (!idVal) { warn.classList.remove('show'); return; }
+            const dup = findDuplicatePayable(idVal);
+            if (dup) {
+                warn.innerHTML = `⚠️ <strong>تنبيه تكرار:</strong> يوجد بالفعل مورد بنفس الرقم: <strong>${esc(dup.supplier)}</strong> (فاتورة ${esc(dup.invoiceNo)}).<br>يمكنك متابعة الإضافة كفاتورة جديدة لنفس المورد، لكن تأكد من رقم الفاتورة.`;
+                warn.classList.add('show'); return;
+            }
+            warn.classList.remove('show');
+        }
+
+        async function submitAdd() {
+            const supplierName = document.getElementById('addSupplierName').value.trim();
+            const supplierId = document.getElementById('addSupplierId').value.trim();
+            const supplierPhone = document.getElementById('addSupplierPhone').value.trim();
+            const invoiceNo = document.getElementById('addInvoiceNo').value.trim();
+            const invoiceDate = document.getElementById('addInvoiceDate').value;
+            const dueDate = document.getElementById('addDueDate').value;
+            const amount = parseFloat(document.getElementById('addAmount').value) || 0;
+            const notes = document.getElementById('addNotes').value.trim();
+
+            if (!supplierName) { alert('أدخل اسم المورد.'); return; }
+            if (!supplierId) { alert('⚠️ رقم التسجيل / الهوية إلزامي لمنع التكرار.'); return; }
+            if (!invoiceNo) { alert('أدخل رقم الفاتورة.'); return; }
+            if (amount <= 0) { alert('أدخل مبلغاً صحيحاً.'); return; }
+
+            const invDup = allPayables.find(p => String(p.invoiceNo || '').trim() === invoiceNo);
+            if (invDup) {
+                if (!confirm(`⚠️ رقم الفاتورة "${invoiceNo}" مستخدم للمورد "${invDup.supplier}". المتابعة؟`)) return;
+            }
+
+            try {
+                const ref = db.collection("facility_payables").doc();
+                await ref.set({
+                    id: ref.id, clinic_id: clinicId,
+                    supplier: supplierName, supplier_id_number: supplierId, supplier_phone: supplierPhone,
+                    invoiceNo, invoiceDate, dueDate,
+                    originalAmount: amount, paidAmount: 0, remainingAmount: amount,
+                    status: 'غير مدفوعة', notes,
+                    createdAt: Date.now(), updatedAt: Date.now(), payments: []
+                });
+                alert('✔ تمت إضافة الذمة الدائنة بنجاح.');
+                document.getElementById('addModal').classList.remove('active');
+                await loadPayables();
+            } catch (e) { console.error(e); alert('تعذر إضافة الذمة.'); }
+        }
+
+        async function deletePayable(id) {
+            const p = allPayables.find(x => x.id === id);
+            if (!p) return;
+            if (!confirm(`حذف ذمة المورد "${p.supplier}" نهائياً؟`)) return;
+            try { await db.collection("facility_payables").doc(id).delete(); alert('✔ تم الحذف.'); await loadPayables(); }
+            catch (e) { alert('تعذر الحذف.'); }
         }
 
         function openPayModal(id) {
@@ -271,8 +458,7 @@
                 <strong>رقم الفاتورة:</strong> ${esc(p.invoiceNo)}<br>
                 <strong>المبلغ الأصلي:</strong> ${fmt(p.originalAmount)} د.أ<br>
                 <strong>المدفوع سابقاً:</strong> ${fmt(p.paidAmount)} د.أ<br>
-                <strong>المتبقي:</strong> <span style="color:#b91c1c;font-weight:bold;">${fmt(p.remainingAmount)} د.أ</span>
-            `;
+                <strong>المتبقي:</strong> <span style="color:#b91c1c;font-weight:bold;">${fmt(p.remainingAmount)} د.أ</span>`;
             document.getElementById('payAmount').value = fmt(p.remainingAmount);
             document.getElementById('payAmount').max = p.remainingAmount;
             document.getElementById('payDate').value = new Date().toISOString().slice(0, 10);
@@ -291,45 +477,29 @@
             const date = document.getElementById('payDate').value;
             const method = document.getElementById('payMethod').value;
             const ref = document.getElementById('payRef').value.trim();
-
             if (amount <= 0) { alert('أدخل مبلغاً صحيحاً أكبر من صفر.'); return; }
             if (amount > currentPaymentTarget.remainingAmount + 0.001) {
-                alert(`المبلغ أكبر من المتبقي (${fmt(currentPaymentTarget.remainingAmount)} د.أ).`);
-                return;
+                alert(`المبلغ أكبر من المتبقي (${fmt(currentPaymentTarget.remainingAmount)} د.أ).`); return;
             }
-
             const p = currentPaymentTarget;
             const newPaid = (Number(p.paidAmount) || 0) + amount;
             const newRemaining = Math.max(0, (Number(p.originalAmount) || 0) - newPaid);
             let newStatus = 'غير مدفوعة';
             if (newRemaining <= 0.001) newStatus = 'مدفوعة';
             else if (newPaid > 0) newStatus = 'مدفوعة جزئياً';
-
-            const paymentEntry = { amount, date, method, ref, recordedAt: Date.now() };
-
+            const entry = { amount, date, method, ref, recordedAt: Date.now() };
             try {
                 await db.collection("facility_payables").doc(p.id).update({
-                    paidAmount: newPaid,
-                    remainingAmount: newRemaining,
-                    status: newStatus,
-                    payments: firebase.firestore.FieldValue.arrayUnion(paymentEntry),
-                    updatedAt: Date.now()
+                    paidAmount: newPaid, remainingAmount: newRemaining, status: newStatus,
+                    payments: firebase.firestore.FieldValue.arrayUnion(entry), updatedAt: Date.now()
                 });
                 await db.collection("facility_supplier_payments").add({
-                    clinic_id: clinicId,
-                    payableId: p.id,
-                    supplier: p.supplier,
-                    invoiceNo: p.invoiceNo,
-                    amount, date, method, ref,
-                    timestamp: Date.now()
+                    clinic_id: clinicId, payableId: p.id, supplier: p.supplier,
+                    invoiceNo: p.invoiceNo, amount, date, method, ref, timestamp: Date.now()
                 });
                 alert('✔ تم تسجيل الدفعة بنجاح.');
-                closePayModal();
-                await loadPayables();
-            } catch (e) {
-                console.error(e);
-                alert('تعذر تسجيل الدفعة.');
-            }
+                closePayModal(); await loadPayables();
+            } catch (e) { console.error(e); alert('تعذر تسجيل الدفعة.'); }
         }
 
         function showHistory(id) {
@@ -338,21 +508,32 @@
             const payments = p.payments || [];
             document.getElementById('historyInfo').innerHTML = `
                 <strong>المورد:</strong> ${esc(p.supplier)} — <strong>الفاتورة:</strong> ${esc(p.invoiceNo)}<br>
-                <strong>الأصلي:</strong> ${fmt(p.originalAmount)} د.أ — <strong>المدفوع:</strong> ${fmt(p.paidAmount)} د.أ — <strong>المتبقي:</strong> <span style="color:#b91c1c;">${fmt(p.remainingAmount)} د.أ</span>
-            `;
+                <strong>الأصلي:</strong> ${fmt(p.originalAmount)} د.أ — <strong>المدفوع:</strong> ${fmt(p.paidAmount)} د.أ — <strong>المتبقي:</strong> <span style="color:#b91c1c;">${fmt(p.remainingAmount)} د.أ</span>`;
             const listEl = document.getElementById('historyList');
-            if (payments.length === 0) {
-                listEl.innerHTML = `<div style="text-align:center;color:#888;padding:20px;">لا توجد دفعات مسجلة بعد.</div>`;
-            } else {
-                listEl.innerHTML = payments.slice().reverse().map(pay => `
-                    <div class="history-item">
-                        <strong>${fmt(pay.amount)} د.أ</strong> — ${esc(pay.date)} — ${esc(pay.method)}
-                        ${pay.ref ? `<br><span style="color:#64748b;font-size:0.82rem;">مرجع: ${esc(pay.ref)}</span>` : ''}
-                    </div>
-                `).join('');
-            }
+            if (payments.length === 0) listEl.innerHTML = `<div style="text-align:center;color:#888;padding:20px;">لا توجد دفعات مسجلة بعد.</div>`;
+            else listEl.innerHTML = payments.slice().reverse().map(pay => `
+                <div class="history-item">
+                    <strong>${fmt(pay.amount)} د.أ</strong> — ${esc(pay.date)} — ${esc(pay.method)}
+                    ${pay.ref ? `<br><span style="color:#64748b;font-size:0.82rem;">مرجع: ${esc(pay.ref)}</span>` : ''}
+                </div>`).join('');
             document.getElementById('historyModal').classList.add('active');
         }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.customer-picker')) {
+                document.getElementById('supplierSuggestions')?.classList.remove('open');
+            }
+        });
+        document.addEventListener('input', (e) => {
+            if (e.target.id === 'addSupplierId') checkSupplierDuplicate();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.target.id === 'supplierSearchInput' && e.key === 'Enter') {
+                e.preventDefault();
+                const first = document.querySelector('#supplierSuggestions .suggestion-item');
+                if (first && first.onclick) first.click();
+            }
+        });
 
         window.onload = init;
     </script>
