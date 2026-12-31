@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>تقارير الذمم - المركز الطبي</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyB5NwsQ_gb7kMT5fgyxtL6iG5gAfHpX0G4",
+        authDomain: "clinic-system-15fc3.firebaseapp.com",
+        projectId: "clinic-system-15fc3",
+        storageBucket: "clinic-system-15fc3.firebasestorage.app",
+        messagingSenderId: "224792664588",
+        appId: "1:224792664588:web:22b9450c0d7ae68e3d2c29",
+        measurementId: "G-1CR1SK02ET"
+      };
+      if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+      const db = firebase.firestore();
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #eef2f5; margin: 0; padding: 20px; color: #333; }
+        .close-btn { position: fixed; top: 15px; left: 15px; background: #e74c3c; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 1.4rem; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 9999; }
+        .card { background: white; border-radius: 12px; padding: 22px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; max-width: 1400px; margin-left: auto; margin-right: auto; }
+        h2 { color: #0F172A; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0; }
+        h3 { margin-top: 0; color: #1e293b; font-size: 1rem; margin-bottom: 12px; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 2px solid #e2e8f0; flex-wrap: wrap; }
+        .tab { padding: 11px 20px; background: transparent; border: none; cursor: pointer; font-weight: bold; color: #64748b; font-size: 0.92rem; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+        .tab.active { color: #0EA5E9; border-bottom-color: #0EA5E9; }
+        .filters-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; align-items: end; background: #f8fafc; padding: 14px; border-radius: 8px; }
+        .filter-group { display: flex; flex-direction: column; gap: 5px; }
+        .filter-group label { font-size: 0.78rem; font-weight: bold; color: #475569; }
+        .filter-group input, .filter-group select { padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem; }
+        .btn { background: #16a085; color: white; border: none; padding: 9px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.88rem; }
+        .btn-export { background: #2563eb; }
+        .btn-print { background: #7c3aed; }
+        .btn-clear { background: #64748b; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .stat-card { background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-radius: 10px; padding: 14px; text-align: center; border: 1px solid #bbf7d0; }
+        .stat-card .label { font-size: 0.78rem; color: #14532d; font-weight: bold; }
+        .stat-card .value { font-size: 1.35rem; color: #15803d; font-weight: bold; margin-top: 5px; }
+        .stat-card.blue { background: linear-gradient(135deg, #eff6ff, #dbeafe); border-color: #bfdbfe; }
+        .stat-card.blue .label { color: #1e3a8a; } .stat-card.blue .value { color: #1d4ed8; }
+        .stat-card.amber { background: linear-gradient(135deg, #fffbeb, #fef3c7); border-color: #fde68a; }
+        .stat-card.amber .label { color: #78350f; } .stat-card.amber .value { color: #b45309; }
+        .stat-card.rose { background: linear-gradient(135deg,#fff1f2,#ffe4e6); border-color:#fecdd3; }
+        .stat-card.rose .label { color:#9f1239; } .stat-card.rose .value { color:#9f1239; }
+        .stat-card.red { background: linear-gradient(135deg,#fef2f2,#fee2e2); border-color:#fecaca; }
+        .stat-card.red .label { color: #7f1d1d; } .stat-card.red .value { color: #b91c1c; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 8px; }
+        th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid #e2e8f0; }
+        th { background: #1e293b; color: white; font-size: 0.78rem; font-weight: bold; }
+        tbody tr:hover { background: #f8fafc; }
+        .tag { padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: bold; display: inline-block; }
+        .tag-unpaid { background: #fee2e2; color: #991b1b; }
+        .tag-partial { background: #fef3c7; color: #92400e; }
+        .tag-paid { background: #dcfce7; color: #15803d; }
+        .tag-overdue { background: #fecaca; color: #7f1d1d; }
+        .tag-patient { background: #e0e7ff; color: #3730a3; }
+        .tag-external { background: #f1f5f9; color: #475569; }
+        .num { font-variant-numeric: tabular-nums; text-align: left; direction: ltr; }
+        .section-block { display: none; }
+        .section-block.active { display: block; }
+        .empty-state { text-align: center; padding: 40px 20px; color: #94a3b8; }
+        .empty-state .icon { font-size: 2.5rem; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <a href="dashboard.html" class="close-btn" title="العودة">✕</a>
+    <div class="card">
+        <h2>📊 تقارير الذمم الشاملة</h2>
+        <p style="color:#64748b; font-size:0.85rem; margin: 0 0 15px;">تقارير تفصيلية عن الذمم المدينة والدائنة — مع فلاتر متقدمة وتصدير CSV وطباعة.</p>
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('overview')">📈 نظرة عامة</button>
+            <button class="tab" onclick="switchTab('receivables')">📥 الذمم المدينة</button>
+            <button class="tab" onclick="switchTab('payables')">📤 الذمم الدائنة</button>
+            <button class="tab" onclick="switchTab('customers')">👥 كشف العملاء</button>
+            <button class="tab" onclick="switchTab('suppliers')">🏭 كشف الموردين</button>
+            <button class="tab" onclick="switchTab('overdue')">⚠️ المتأخرات</button>
+        </div>
+    </div>
+
+    <!-- نظرة عامة -->
+    <div class="section-block active" id="sec-overview">
+        <div class="card">
+            <h3>📊 الملخص التنفيذي</h3>
+            <div class="stats-grid" id="overviewStats"></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                <div><h3>🏆 أكبر 5 عملاء (بالمتبقي)</h3><div id="topCustomersBox"></div></div>
+                <div><h3>🏆 أكبر 5 موردين (بالمتبقي)</h3><div id="topSuppliersBox"></div></div>
+            </div>
+            <div style="margin-top: 20px;"><h3>📅 آخر 30 يوم</h3><div id="recentActivityBox"></div></div>
+        </div>
+    </div>
+
+    <!-- الذمم المدينة -->
+    <div class="section-block" id="sec-receivables">
+        <div class="card">
+            <h3>📥 تقرير الذمم المدينة (العملاء)</h3>
+            <div class="filters-bar">
+                <div class="filter-group"><label>من تاريخ</label><input type="date" id="recFromDate" onchange="renderReceivablesReport()"></div>
+                <div class="filter-group"><label>إلى تاريخ</label><input type="date" id="recToDate" onchange="renderReceivablesReport()"></div>
+                <div class="filter-group"><label>الحالة</label>
+                    <select id="recStatusFilter" onchange="renderReceivablesReport()">
+                        <option value="">الكل</option>
+                        <option value="غير مدفوعة">غير مدفوعة</option>
+                        <option value="مدفوعة جزئياً">مدفوعة جزئياً</option>
+                        <option value="مدفوعة">مدفوعة</option>
+                        <option value="overdue">متأخرة</option>
+                    </select>
+                </div>
+                <div class="filter-group"><label>النوع</label>
+                    <select id="recTypeFilter" onchange="renderReceivablesReport()">
+                        <option value="">الكل</option>
+                        <option value="patient">🏥 مرضى</option>
+                        <option value="external">🏢 عملاء خارجيين</option>
+                    </select>
+                </div>
+                <div class="filter-group" style="flex:1; min-width:180px;"><label>بحث</label><input type="text" id="recSearch" placeholder="اسم، هوية، فاتورة..." oninput="renderReceivablesReport()"></div>
+                <button class="btn btn-export" onclick="exportReceivablesCSV()">📥 CSV</button>
+                <button class="btn btn-print" onclick="printSection('sec-receivables')">🖨️ طباعة</button>
+                <button class="btn btn-clear" onclick="clearRecFilters()">مسح</button>
+            </div>
+            <div class="stats-grid" id="recStats"></div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead><tr>
+                        <th>العميل</th><th>النوع</th><th>رقم الهوية</th><th>رقم الفاتورة</th>
+                        <th>التاريخ</th><th>الاستحقاق</th><th>الأصلي</th><th>المحصّل</th>
+                        <th>المتبقي</th><th>الحالة</th><th>العمر</th>
+                    </tr></thead>
+                    <tbody id="recBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- الذمم الدائنة -->
+    <div class="section-block" id="sec-payables">
+        <div class="card">
+            <h3>📤 تقرير الذمم الدائنة (الموردون)</h3>
+            <div class="filters-bar">
+                <div class="filter-group"><label>من تاريخ</label><input type="date" id="payFromDate" onchange="renderPayablesReport()"></div>
+                <div class="filter-group"><label>إلى تاريخ</label><input type="date" id="payToDate" onchange="renderPayablesReport()"></div>
+                <div class="filter-group"><label>الحالة</label>
+                    <select id="payStatusFilter" onchange="renderPayablesReport()">
+                        <option value="">الكل</option>
+                        <option value="غير مدفوعة">غير مدفوعة</option>
+                        <option value="مدفوعة جزئياً">مدفوعة جزئياً</option>
+                        <option value="مدفوعة">مدفوعة</option>
+                        <option value="overdue">متأخرة</option>
+                    </select>
+                </div>
+                <div class="filter-group" style="flex:1; min-width:180px;"><label>بحث</label><input type="text" id="paySearch" placeholder="مورد، تسجيل، فاتورة..." oninput="renderPayablesReport()"></div>
+                <button class="btn btn-export" onclick="exportPayablesCSV()">📥 CSV</button>
+                <button class="btn btn-print" onclick="printSection('sec-payables')">🖨️ طباعة</button>
+                <button class="btn btn-clear" onclick="clearPayFilters()">مسح</button>
+            </div>
+            <div class="stats-grid" id="payStats"></div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead><tr>
+                        <th>المورد</th><th>رقم التسجيل</th><th>رقم الفاتورة</th>
+                        <th>التاريخ</th><th>الاستحقاق</th><th>الأصلي</th><th>المدفوع</th>
+                        <th>المتبقي</th><th>الحالة</th><th>العمر</th>
+                    </tr></thead>
+                    <tbody id="payBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- كشف العملاء -->
+    <div class="section-block" id="sec-customers">
+        <div class="card">
+            <h3>👥 كشف حساب العملاء (ملخص)</h3>
+            <div class="filters-bar">
+                <div class="filter-group" style="flex:1; min-width:200px;"><label>بحث</label><input type="text" id="custSearch" placeholder="اسم العميل أو رقم الهوية..." oninput="renderCustomersReport()"></div>
+                <div class="filter-group"><label>ترتيب</label>
+                    <select id="custSort" onchange="renderCustomersReport()">
+                        <option value="remaining">المتبقي (الأعلى)</option>
+                        <option value="total">الأصلي (الأعلى)</option>
+                        <option value="count">عدد الفواتير</option>
+                        <option value="oldest">الأقدم</option>
+                    </select>
+                </div>
+                <button class="btn btn-export" onclick="exportCustomersCSV()">📥 CSV</button>
+                <button class="btn btn-print" onclick="printSection('sec-customers')">🖨️ طباعة</button>
+            </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead><tr>
+                        <th>العميل</th><th>النوع</th><th>رقم الهوية</th><th>عدد</th>
+                        <th>الأصلي</th><th>المحصّل</th><th>المتبقي</th><th>متأخرات</th><th>إجراء</th>
+                    </tr></thead>
+                    <tbody id="custBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- كشف الموردين -->
+    <div class="section-block" id="sec-suppliers">
+        <div class="card">
+            <h3>🏭 كشف حساب الموردين (ملخص)</h3>
+            <div class="filters-bar">
+                <div class="filter-group" style="flex:1; min-width:200px;"><label>بحث</label><input type="text" id="suppSearch" placeholder="اسم المورد أو رقم التسجيل..." oninput="renderSuppliersReport()"></div>
+                <div class="filter-group"><label>ترتيب</label>
+                    <select id="suppSort" onchange="renderSuppliersReport()">
+                        <option value="remaining">المتبقي (الأعلى)</option>
+                        <option value="total">الأصلي (الأعلى)</option>
+                        <option value="count">عدد الفواتير</option>
+                    </select>
+                </div>
+                <button class="btn btn-export" onclick="exportSuppliersCSV()">📥 CSV</button>
+                <button class="btn btn-print" onclick="printSection('sec-suppliers')">🖨️ طباعة</button>
+            </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead><tr>
+                        <th>المورد</th><th>رقم التسجيل</th><th>عدد</th>
+                        <th>الأصلي</th><th>المدفوع</th><th>المتبقي</th><th>متأخرات</th>
+                    </tr></thead>
+                    <tbody id="suppBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- المتأخرات -->
+    <div class="section-block" id="sec-overdue">
+        <div class="card">
+            <h3>⚠️ المتأخرات</h3>
+            <div class="stats-grid" id="overdueStats"></div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <h3 style="color:#b91c1c;">📥 ذمم مدينة متأخرة</h3>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead><tr><th>العميل</th><th>الفاتورة</th><th>الاستحقاق</th><th>المتبقي</th><th>التأخر</th></tr></thead>
+                            <tbody id="overdueRecBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div>
+                    <h3 style="color:#b91c1c;">📤 ذمم دائنة متأخرة</h3>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead><tr><th>المورد</th><th>الفاتورة</th><th>الاستحقاق</th><th>المتبقي</th><th>التأخر</th></tr></thead>
+                            <tbody id="overduePayBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fmt = (v) => (Number(v) || 0).toFixed(3);
+        const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const normalizeId = (v) => String(v == null ? '' : v).trim().replace(/\s+/g, '').toLowerCase();
+
+        let clinicId = '', allReceivables = [], allPayables = [], facilityName = 'المركز الطبي';
+
+        async function init() {
+            const u = localStorage.getItem('user');
+            const cu = u ? JSON.parse(u) : null;
+            clinicId = localStorage.getItem('current_clinic_id') || (cu && (cu.clinic_id || cu.owner_username || cu.username)) || '';
+            try {
+                const doc = await db.collection("sys_settings").doc(clinicId).get();
+                if (doc.exists && doc.data().facility_name) facilityName = doc.data().facility_name;
+            } catch(e) {}
+            listenData();
+        }
+
+        function listenData() {
+            db.collection("facility_receivables").where("clinic_id", "==", clinicId).onSnapshot(snap => {
+                allReceivables = [];
+                snap.forEach(doc => allReceivables.push({ id: doc.id, ...doc.data() }));
+                renderAll();
+            });
+            db.collection("facility_payables").where("clinic_id", "==", clinicId).onSnapshot(snap => {
+                allPayables = [];
+                snap.forEach(doc => allPayables.push({ id: doc.id, ...doc.data() }));
+                renderAll();
+            });
+        }
+
+        function renderAll() {
+            renderOverview();
+            renderReceivablesReport();
+            renderPayablesReport();
+            renderCustomersReport();
+            renderSuppliersReport();
+            renderOverdueReport();
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.section-block').forEach(s => s.classList.remove('active'));
+            const tabMap = { overview: 'نظرة', receivables: 'المدينة', payables: 'الدائنة', customers: 'العملاء', suppliers: 'الموردين', overdue: 'المتأخرات' };
+            document.querySelectorAll('.tab').forEach(t => { if (t.textContent.includes(tabMap[tab])) t.classList.add('active'); });
+            document.getElementById('sec-' + tab).classList.add('active');
+        }
+
+        function isOverdue(item) {
+            if (!item.dueDate || item.status === 'مدفوعة') return false;
+            return new Date(item.dueDate) < new Date() && (Number(item.remainingAmount) || 0) > 0;
+        }
+        function daysSince(dateStr) {
+            if (!dateStr) return 0;
+            return Math.max(0, Math.floor((Date.now() - new Date(dateStr).getTime()) / 86400000));
+        }
+        function statusClass(item) {
+            if (isOverdue(item)) return 'tag-overdue';
+            if (item.status === 'مدفوعة') return 'tag-paid';
+            if (item.status === 'مدفوعة جزئياً') return 'tag-partial';
+            return 'tag-unpaid';
+        }
+        function statusText(item) { return isOverdue(item) ? '⚠ متأخرة' : (item.status || 'غير مدفوعة'); }
+
+        function renderOverview() {
+            const totalRec = allReceivables.reduce((s, r) => s + (Number(r.originalAmount) || 0), 0);
+            const totalRecPaid = allReceivables.reduce((s, r) => s + (Number(r.paidAmount) || 0), 0);
+            const totalRecRem = allReceivables.filter(r => r.status !== 'مدفوعة').reduce((s, r) => s + (Number(r.remainingAmount) || 0), 0);
+            const totalPay = allPayables.reduce((s, p) => s + (Number(p.originalAmount) || 0), 0);
+            const totalPayPaid = allPayables.reduce((s, p) => s + (Number(p.paidAmount) || 0), 0);
+            const totalPayRem = allPayables.filter(p => p.status !== 'مدفوعة').reduce((s, p) => s + (Number(p.remainingAmount) || 0), 0);
+            const overdueRec = allReceivables.filter(isOverdue).length;
+            const overduePay = allPayables.filter(isOverdue).length;
+
+            document.getElementById('overviewStats').innerHTML = `
+                <div class="stat-card blue"><div class="label">📥 إجمالي الذمم المدينة</div><div class="value">${fmt(totalRec)}</div></div>
+                <div class="stat-card amber"><div class="label">📥 متبقي</div><div class="value">${fmt(totalRecRem)}</div></div>
+                <div class="stat-card"><div class="label">📥 محصّل</div><div class="value">${fmt(totalRecPaid)}</div></div>
+                <div class="stat-card red"><div class="label">📤 إجمالي الدائنة</div><div class="value">${fmt(totalPay)}</div></div>
+                <div class="stat-card amber"><div class="label">📤 متبقي</div><div class="value">${fmt(totalPayRem)}</div></div>
+                <div class="stat-card"><div class="label">📤 مدفوع</div><div class="value">${fmt(totalPayPaid)}</div></div>
+                <div class="stat-card rose"><div class="label">⚠️ مدينة متأخرة</div><div class="value">${overdueRec}</div></div>
+                <div class="stat-card rose"><div class="label">⚠️ دائنة متأخرة</div><div class="value">${overduePay}</div></div>
+                <div class="stat-card ${totalRecRem > totalPayRem ? 'red' : ''}"><div class="label">💰 صافي</div><div class="value">${fmt(totalRecRem - totalPayRem)}</div></div>`;
+
+            const custMap = {};
+            allReceivables.forEach(r => {
+                const k = normalizeId(r.customer_id_number) || (r.customer || '').toLowerCase();
+                if (!k) return;
+                if (!custMap[k]) custMap[k] = { name: r.customer || '-', remaining: 0, count: 0 };
+                custMap[k].remaining += (Number(r.remainingAmount) || 0); custMap[k].count++;
+            });
+            const topC = Object.values(custMap).sort((a, b) => b.remaining - a.remaining).slice(0, 5);
+            document.getElementById('topCustomersBox').innerHTML = topC.length === 0
+                ? `<div class="empty-state"><div class="icon">📭</div><div>لا توجد بيانات</div></div>`
+                : `<table><thead><tr><th>العميل</th><th>عدد</th><th>المتبقي</th></tr></thead><tbody>
+                    ${topC.map(c => `<tr><td><strong>${esc(c.name)}</strong></td><td>${c.count}</td><td class="num" style="color:#b91c1c; font-weight:bold;">${fmt(c.remaining)}</td></tr>`).join('')}
+                </tbody></table>`;
+
+            const suppMap = {};
+            allPayables.forEach(p => {
+                const k = normalizeId(p.supplier_id_number) || (p.supplier || '').toLowerCase();
+                if (!k) return;
+                if (!suppMap[k]) suppMap[k] = { name: p.supplier || '-', remaining: 0, count: 0 };
+                suppMap[k].remaining += (Number(p.remainingAmount) || 0); suppMap[k].count++;
+            });
+            const topS = Object.values(suppMap).sort((a, b) => b.remaining - a.remaining).slice(0, 5);
+            document.getElementById('topSuppliersBox').innerHTML = topS.length === 0
+                ? `<div class="empty-state"><div class="icon">📭</div><div>لا توجد بيانات</div></div>`
+                : `<table><thead><tr><th>المورد</th><th>عدد</th><th>المتبقي</th></tr></thead><tbody>
+                    ${topS.map(s => `<tr><td><strong>${esc(s.name)}</strong></td><td>${s.count}</td><td class="num" style="color:#b91c1c; font-weight:bold;">${fmt(s.remaining)}</td></tr>`).join('')}
+                </tbody></table>`;
+
+            const thirtyDaysAgo = Date.now() - (30 * 86400000);
+            let recCount = 0, recAmount = 0, recPaid = 0, payCount = 0, payAmount = 0, payPaid = 0;
+            allReceivables.forEach(r => { if ((r.createdAt || 0) >= thirtyDaysAgo) { recCount++; recAmount += (Number(r.originalAmount) || 0); recPaid += (Number(r.paidAmount) || 0); } });
+            allPayables.forEach(p => { if ((p.createdAt || 0) >= thirtyDaysAgo) { payCount++; payAmount += (Number(p.originalAmount) || 0); payPaid += (Number(p.paidAmount) || 0); } });
+            document.getElementById('recentActivityBox').innerHTML = `
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div style="background:#f0fdf4; padding: 12px; border-radius: 8px; border:1px solid #bbf7d0;">
+                        <div style="font-weight:bold; color:#166534; margin-bottom:8px;">📥 ذمم مدينة جديدة</div>
+                        <div style="font-size:0.85rem; line-height:1.8;">
+                            <div>عدد: <strong>${recCount}</strong></div>
+                            <div>الإجمالي: <strong>${fmt(recAmount)}</strong></div>
+                            <div>المحصّل: <strong>${fmt(recPaid)}</strong></div>
+                            <div>المتبقي: <strong style="color:#b91c1c;">${fmt(recAmount - recPaid)}</strong></div>
+                        </div>
+                    </div>
+                    <div style="background:#fef2f2; padding: 12px; border-radius: 8px; border:1px solid #fecaca;">
+                        <div style="font-weight:bold; color:#991b1b; margin-bottom:8px;">📤 ذمم دائنة جديدة</div>
+                        <div style="font-size:0.85rem; line-height:1.8;">
+                            <div>عدد: <strong>${payCount}</strong></div>
+                            <div>الإجمالي: <strong>${fmt(payAmount)}</strong></div>
+                            <div>المدفوع: <strong>${fmt(payPaid)}</strong></div>
+                            <div>المتبقي: <strong style="color:#b91c1c;">${fmt(payAmount - payPaid)}</strong></div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function getFilteredReceivables() {
+            const from = document.getElementById('recFromDate').value;
+            const to = document.getElementById('recToDate').value;
+            const status = document.getElementById('recStatusFilter').value;
+            const type = document.getElementById('recTypeFilter').value;
+            const q = document.getElementById('recSearch').value.toLowerCase().trim();
+            return allReceivables.filter(r => {
+                const d = r.invoiceDate || '';
+                if (from && d < from) return false;
+                if (to && d > to) return false;
+                if (status === 'overdue') { if (!isOverdue(r)) return false; }
+                else if (status && r.status !== status) return false;
+                if (type && (r.customer_type || 'external') !== type) return false;
+                if (q) {
+                    const hay = [r.customer, r.invoiceNo, r.customer_id_number, r.patient_file_number].map(x => String(x || '').toLowerCase()).join(' ');
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function renderReceivablesReport() {
+            const list = getFilteredReceivables();
+            const total = list.reduce((s, r) => s + (Number(r.originalAmount) || 0), 0);
+            const paid = list.reduce((s, r) => s + (Number(r.paidAmount) || 0), 0);
+            const rem = list.filter(r => r.status !== 'مدفوعة').reduce((s, r) => s + (Number(r.remainingAmount) || 0), 0);
+            const overdue = list.filter(isOverdue).length;
+            document.getElementById('recStats').innerHTML = `
+                <div class="stat-card blue"><div class="label">العدد</div><div class="value">${list.length}</div></div>
+                <div class="stat-card"><div class="label">الأصلي</div><div class="value">${fmt(total)}</div></div>
+                <div class="stat-card"><div class="label">المحصّل</div><div class="value">${fmt(paid)}</div></div>
+                <div class="stat-card amber"><div class="label">المتبقي</div><div class="value">${fmt(rem)}</div></div>
+                <div class="stat-card rose"><div class="label">متأخرة</div><div class="value">${overdue}</div></div>`;
+            const body = document.getElementById('recBody');
+            if (list.length === 0) { body.innerHTML = `<tr><td colspan="11"><div class="empty-state"><div class="icon">📭</div><div>لا توجد بيانات مطابقة</div></div></td></tr>`; return; }
+            const sorted = [...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            body.innerHTML = sorted.map(r => {
+                const typeBadge = r.customer_type === 'patient' ? `<span class="tag tag-patient">🏥</span>` : `<span class="tag tag-external">🏢</span>`;
+                const age = daysSince(r.invoiceDate);
+                return `<tr>
+                    <td><strong>${esc(r.customer)}</strong></td>
+                    <td>${typeBadge}</td>
+                    <td>${esc(r.customer_id_number || r.patient_national_id || '-')}</td>
+                    <td>${esc(r.invoiceNo)}</td>
+                    <td>${esc(r.invoiceDate || '-')}</td>
+                    <td>${esc(r.dueDate || '-')}</td>
+                    <td class="num">${fmt(r.originalAmount)}</td>
+                    <td class="num" style="color:#1d4ed8;">${fmt(r.paidAmount)}</td>
+                    <td class="num" style="color:#b91c1c; font-weight:bold;">${fmt(r.remainingAmount)}</td>
+                    <td><span class="tag ${statusClass(r)}">${statusText(r)}</span></td>
+                    <td class="num">${age}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function getFilteredPayables() {
+            const from = document.getElementById('payFromDate').value;
+            const to = document.getElementById('payToDate').value;
+            const status = document.getElementById('payStatusFilter').value;
+            const q = document.getElementById('paySearch').value.toLowerCase().trim();
+            return allPayables.filter(p => {
+                const d = p.invoiceDate || '';
+                if (from && d < from) return false;
+                if (to && d > to) return false;
+                if (status === 'overdue') { if (!isOverdue(p)) return false; }
+                else if (status && p.status !== status) return false;
+                if (q) {
+                    const hay = [p.supplier, p.invoiceNo, p.supplier_id_number].map(x => String(x || '').toLowerCase()).join(' ');
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function renderPayablesReport() {
+            const list = getFilteredPayables();
+            const total = list.reduce((s, p) => s + (Number(p.originalAmount) || 0), 0);
+            const paid = list.reduce((s, p) => s + (Number(p.paidAmount) || 0), 0);
+            const rem = list.filter(p => p.status !== 'مدفوعة').reduce((s, p) => s + (Number(p.remainingAmount) || 0), 0);
+            const overdue = list.filter(isOverdue).length;
+            document.getElementById('payStats').innerHTML = `
+                <div class="stat-card blue"><div class="label">العدد</div><div class="value">${list.length}</div></div>
+                <div class="stat-card red"><div class="label">الأصلي</div><div class="value">${fmt(total)}</div></div>
+                <div class="stat-card"><div class="label">المدفوع</div><div class="value">${fmt(paid)}</div></div>
+                <div class="stat-card amber"><div class="label">المتبقي</div><div class="value">${fmt(rem)}</div></div>
+                <div class="stat-card rose"><div class="label">متأخرة</div><div class="value">${overdue}</div></div>`;
+            const body = document.getElementById('payBody');
+            if (list.length === 0) { body.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="icon">📭</div><div>لا توجد بيانات</div></div></td></tr>`; return; }
+            const sorted = [...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            body.innerHTML = sorted.map(p => {
+                const age = daysSince(p.invoiceDate);
+                return `<tr>
+                    <td><strong>${esc(p.supplier)}</strong></td>
+                    <td>${esc(p.supplier_id_number || '-')}</td>
+                    <td>${esc(p.invoiceNo)}</td>
+                    <td>${esc(p.invoiceDate || '-')}</td>
+                    <td>${esc(p.dueDate || '-')}</td>
+                    <td class="num">${fmt(p.originalAmount)}</td>
+                    <td class="num" style="color:#15803d;">${fmt(p.paidAmount)}</td>
+                    <td class="num" style="color:#b91c1c; font-weight:bold;">${fmt(p.remainingAmount)}</td>
+                    <td><span class="tag ${statusClass(p)}">${statusText(p)}</span></td>
+                    <td class="num">${age}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderCustomersReport() {
+            const q = document.getElementById('custSearch').value.toLowerCase().trim();
+            const sortBy = document.getElementById('custSort').value;
+            const map = {};
+            allReceivables.forEach(r => {
+                const k = normalizeId(r.customer_id_number) || (r.customer || '').toLowerCase();
+                if (!k) return;
+                if (!map[k]) map[k] = { name: r.customer || '-', type: r.customer_type || 'external', id_number: r.customer_id_number || r.patient_national_id || '', count: 0, total: 0, paid: 0, remaining: 0, overdue: 0, oldestDate: r.invoiceDate || '' };
+                const c = map[k]; c.count++; c.total += (Number(r.originalAmount) || 0); c.paid += (Number(r.paidAmount) || 0); c.remaining += (Number(r.remainingAmount) || 0);
+                if (isOverdue(r)) c.overdue++;
+                if (r.invoiceDate && (!c.oldestDate || r.invoiceDate < c.oldestDate)) c.oldestDate = r.invoiceDate;
+            });
+            let list = Object.values(map);
+            if (q) list = list.filter(c => String(c.name).toLowerCase().includes(q) || String(c.id_number).toLowerCase().includes(q));
+            if (sortBy === 'remaining') list.sort((a, b) => b.remaining - a.remaining);
+            else if (sortBy === 'total') list.sort((a, b) => b.total - a.total);
+            else if (sortBy === 'count') list.sort((a, b) => b.count - a.count);
+            else if (sortBy === 'oldest') list.sort((a, b) => daysSince(b.oldestDate) - daysSince(a.oldestDate));
+            const body = document.getElementById('custBody');
+            if (list.length === 0) { body.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="icon">📭</div><div>لا يوجد عملاء</div></div></td></tr>`; return; }
+            body.innerHTML = list.map(c => {
+                const typeBadge = c.type === 'patient' ? `<span class="tag tag-patient">🏥</span>` : `<span class="tag tag-external">🏢</span>`;
+                return `<tr>
+                    <td><strong>${esc(c.name)}</strong></td>
+                    <td>${typeBadge}</td>
+                    <td>${esc(c.id_number || '-')}</td>
+                    <td class="num">${c.count}</td>
+                    <td class="num">${fmt(c.total)}</td>
+                    <td class="num" style="color:#1d4ed8;">${fmt(c.paid)}</td>
+                    <td class="num" style="color:#b91c1c; font-weight:bold;">${fmt(c.remaining)}</td>
+                    <td class="num">${c.overdue > 0 ? `<span class="tag tag-overdue">${c.overdue} ⚠️</span>` : '-'}</td>
+                    <td><button class="btn" style="padding:4px 10px; font-size:0.75rem;" onclick="printCustomerStatement('${esc(c.id_number || c.name)}')">🖨️</button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderSuppliersReport() {
+            const q = document.getElementById('suppSearch').value.toLowerCase().trim();
+            const sortBy = document.getElementById('suppSort').value;
+            const map = {};
+            allPayables.forEach(p => {
+                const k = normalizeId(p.supplier_id_number) || (p.supplier || '').toLowerCase();
+                if (!k) return;
+                if (!map[k]) map[k] = { name: p.supplier || '-', id_number: p.supplier_id_number || '', count: 0, total: 0, paid: 0, remaining: 0, overdue: 0 };
+                const s = map[k]; s.count++; s.total += (Number(p.originalAmount) || 0); s.paid += (Number(p.paidAmount) || 0); s.remaining += (Number(p.remainingAmount) || 0);
+                if (isOverdue(p)) s.overdue++;
+            });
+            let list = Object.values(map);
+            if (q) list = list.filter(s => String(s.name).toLowerCase().includes(q) || String(s.id_number).toLowerCase().includes(q));
+            if (sortBy === 'remaining') list.sort((a, b) => b.remaining - a.remaining);
+            else if (sortBy === 'total') list.sort((a, b) => b.total - a.total);
+            else if (sortBy === 'count') list.sort((a, b) => b.count - a.count);
+            const body = document.getElementById('suppBody');
+            if (list.length === 0) { body.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">📭</div><div>لا يوجد موردون</div></div></td></tr>`; return; }
+            body.innerHTML = list.map(s => `
+                <tr>
+                    <td><strong>${esc(s.name)}</strong></td>
+                    <td>${esc(s.id_number || '-')}</td>
+                    <td class="num">${s.count}</td>
+                    <td class="num">${fmt(s.total)}</td>
+                    <td class="num" style="color:#15803d;">${fmt(s.paid)}</td>
+                    <td class="num" style="color:#b91c1c; font-weight:bold;">${fmt(s.remaining)}</td>
+                    <td class="num">${s.overdue > 0 ? `<span class="tag tag-overdue">${s.overdue} ⚠️</span>` : '-'}</td>
+                </tr>`).join('');
+        }
+
+        function renderOverdueReport() {
+            const recOver = allReceivables.filter(isOverdue).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+            const payOver = allPayables.filter(isOverdue).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+            document.getElementById('overdueStats').innerHTML = `
+                <div class="stat-card rose"><div class="label">📥 مدينة متأخرة</div><div class="value">${recOver.length}</div></div>
+                <div class="stat-card rose"><div class="label">📥 مبلغ</div><div class="value">${fmt(recOver.reduce((s, r) => s + (Number(r.remainingAmount) || 0), 0))}</div></div>
+                <div class="stat-card rose"><div class="label">📤 دائنة متأخرة</div><div class="value">${payOver.length}</div></div>
+                <div class="stat-card rose"><div class="label">📤 مبلغ</div><div class="value">${fmt(payOver.reduce((s, p) => s + (Number(p.remainingAmount) || 0), 0))}</div></div>`;
+            document.getElementById('overdueRecBody').innerHTML = recOver.length === 0
+                ? `<tr><td colspan="5"><div class="empty-state"><div class="icon">✅</div><div>لا توجد متأخرات</div></div></td></tr>`
+                : recOver.map(r => `<tr>
+                    <td><strong>${esc(r.customer)}</strong></td>
+                    <td>${esc(r.invoiceNo)}</td>
+                    <td>${esc(r.dueDate)}</td>
+                    <td class="num" style="color:#b91c1c; font-weight:bold;">${fmt(r.remainingAmount)}</td>
+                    <td class="num"><span class="tag tag-overdue">${daysSince(r.dueDate)} يوم</span></td>
+                </tr>`).join('');
+            document.getElementById('overduePayBody').innerHTML = payOver.length === 0
+                ? `<tr><td colspan="5"><div class="empty-state"><div class="icon">✅</div><div>لا توجد متأخرات</div></div></td></tr>`
+                : payOver.map(p => `<tr>
+                    <td><strong>${esc(p.supplier)}</strong></td>
+                    <td>${esc(p.invoiceNo)}</td>
+                    <td>${esc(p.dueDate)}</td>
+                    <td class="num" style="color:#b91c1c; font-weight:bold;">${fmt(p.remainingAmount)}</td>
+                    <td class="num"><span class="tag tag-overdue">${daysSince(p.dueDate)} يوم</span></td>
+                </tr>`).join('');
+        }
+
+        function csvEscape(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+        function downloadCSV(filename, rows) {
+            const csv = '\uFEFF' + rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename;
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        function exportReceivablesCSV() {
+            const list = getFilteredReceivables();
+            const rows = [['العميل', 'النوع', 'الهوية', 'الفاتورة', 'التاريخ', 'الاستحقاق', 'الأصلي', 'المحصّل', 'المتبقي', 'الحالة', 'العمر']];
+            list.forEach(r => rows.push([r.customer || '', r.customer_type === 'patient' ? 'مريض' : 'خارجي', r.customer_id_number || r.patient_national_id || '', r.invoiceNo || '', r.invoiceDate || '', r.dueDate || '', (Number(r.originalAmount) || 0).toFixed(3), (Number(r.paidAmount) || 0).toFixed(3), (Number(r.remainingAmount) || 0).toFixed(3), statusText(r), daysSince(r.invoiceDate)]));
+            downloadCSV(`receivables_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+        }
+        function exportPayablesCSV() {
+            const list = getFilteredPayables();
+            const rows = [['المورد', 'رقم التسجيل', 'الفاتورة', 'التاريخ', 'الاستحقاق', 'الأصلي', 'المدفوع', 'المتبقي', 'الحالة', 'العمر']];
+            list.forEach(p => rows.push([p.supplier || '', p.supplier_id_number || '', p.invoiceNo || '', p.invoiceDate || '', p.dueDate || '', (Number(p.originalAmount) || 0).toFixed(3), (Number(p.paidAmount) || 0).toFixed(3), (Number(p.remainingAmount) || 0).toFixed(3), statusText(p), daysSince(p.invoiceDate)]));
+            downloadCSV(`payables_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+        }
+        function exportCustomersCSV() {
+            const rows = [['العميل', 'النوع', 'الهوية', 'عدد', 'الإجمالي', 'المحصّل', 'المتبقي', 'متأخرات']];
+            const map = {};
+            allReceivables.forEach(r => {
+                const k = normalizeId(r.customer_id_number) || (r.customer || '').toLowerCase();
+                if (!k) return;
+                if (!map[k]) map[k] = { name: r.customer, type: r.customer_type || 'external', id_number: r.customer_id_number || '', count: 0, total: 0, paid: 0, remaining: 0, overdue: 0 };
+                const c = map[k]; c.count++; c.total += Number(r.originalAmount) || 0; c.paid += Number(r.paidAmount) || 0; c.remaining += Number(r.remainingAmount) || 0;
+                if (isOverdue(r)) c.overdue++;
+            });
+            Object.values(map).forEach(c => rows.push([c.name || '', c.type === 'patient' ? 'مريض' : 'خارجي', c.id_number || '', c.count, c.total.toFixed(3), c.paid.toFixed(3), c.remaining.toFixed(3), c.overdue]));
+            downloadCSV(`customers_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+        }
+        function exportSuppliersCSV() {
+            const rows = [['المورد', 'رقم التسجيل', 'عدد', 'الإجمالي', 'المدفوع', 'المتبقي', 'متأخرات']];
+            const map = {};
+            allPayables.forEach(p => {
+                const k = normalizeId(p.supplier_id_number) || (p.supplier || '').toLowerCase();
+                if (!k) return;
+                if (!map[k]) map[k] = { name: p.supplier, id_number: p.supplier_id_number || '', count: 0, total: 0, paid: 0, remaining: 0, overdue: 0 };
+                const s = map[k]; s.count++; s.total += Number(p.originalAmount) || 0; s.paid += Number(p.paidAmount) || 0; s.remaining += Number(p.remainingAmount) || 0;
+                if (isOverdue(p)) s.overdue++;
+            });
+            Object.values(map).forEach(s => rows.push([s.name || '', s.id_number || '', s.count, s.total.toFixed(3), s.paid.toFixed(3), s.remaining.toFixed(3), s.overdue]));
+            downloadCSV(`suppliers_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+        }
+        function printSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            const w = window.open('', '_blank');
+            w.document.write(`
+                <!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8">
+                <title>${esc(facilityName)} - تقرير</title>
+                <style>
+                    @page { size: A4; margin: 1.5cm; }
+                    body { font-family: 'Segoe UI', Tahoma, sans-serif; color: #111; margin: 0; }
+                    .header { text-align: center; margin-bottom: 20px; border-bottom: 3px solid #0EA5E9; padding-bottom: 15px; }
+                    .header h1 { margin: 0 0 5px; font-size: 1.3rem; color: #0F172A; }
+                    .header .meta { font-size: 0.85rem; color: #555; }
+                    h3 { color: #0F172A; font-size: 1rem; margin: 15px 0 8px; }
+                    table { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-bottom: 15px; }
+                    th, td { border: 1px solid #ccc; padding: 5px 6px; text-align: right; }
+                    th { background: #f0f0f0; font-weight: bold; }
+                    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 15px; }
+                    .stat-card { padding: 8px; border: 1px solid #ccc; border-radius: 5px; text-align: center; background: #f9fafb; }
+                    .stat-card .label { font-size: 0.7rem; color: #555; }
+                    .stat-card .value { font-size: 1rem; font-weight: bold; color: #0F172A; }
+                    .tag { padding: 1px 5px; border-radius: 3px; font-size: 0.68rem; font-weight: bold; }
+                    .empty-state { text-align: center; padding: 20px; color: #999; }
+                    .num { direction: ltr; text-align: left; }
+                    .footer { margin-top: 30px; text-align: center; font-size: 0.75rem; color: #777; border-top: 1px solid #ddd; padding-top: 10px; }
+                    .btn, button { display: none !important; }
+                    .filters-bar { display: none !important; }
+                </style></head><body>
+                    <div class="header"><h1>${esc(facilityName)}</h1><div class="meta">تقرير الذمم — ${new Date().toLocaleString('ar-EG')}</div></div>
+                    ${section.innerHTML}
+                    <div class="footer">تم إنشاء هذا التقرير بواسطة نظام Clinical Cloud</div>
+                </body></html>`);
+            w.document.close();
+            setTimeout(() => { w.focus(); w.print(); }, 300);
+        }
+        function printCustomerStatement(key) {
+            const k = normalizeId(key);
+            const list = allReceivables.filter(r => {
+                const rk1 = normalizeId(r.customer_id_number);
+                const rk2 = (r.customer || '').toLowerCase();
+                return rk1 === k || rk2 === key.toLowerCase();
+            });
+            if (list.length === 0) { alert('لا توجد بيانات.'); return; }
+            const c = list[0];
+            const total = list.reduce((s, r) => s + (Number(r.originalAmount) || 0), 0);
+            const paid = list.reduce((s, r) => s + (Number(r.paidAmount) || 0), 0);
+            const rem = list.reduce((s, r) => s + (Number(r.remainingAmount) || 0), 0);
+            const w = window.open('', '_blank');
+            w.document.write(`
+                <!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8">
+                <title>كشف حساب - ${esc(c.customer)}</title>
+                <style>
+                    @page { size: A4; margin: 1.5cm; }
+                    body { font-family: 'Segoe UI', Tahoma, sans-serif; color: #111; }
+                    .header { text-align: center; border-bottom: 3px solid #0EA5E9; padding-bottom: 15px; margin-bottom: 20px; }
+                    .header h1 { margin: 0; font-size: 1.3rem; }
+                    .info { background: #f0f9ff; padding: 12px; border-radius: 6px; margin-bottom: 15px; font-size: 0.9rem; }
+                    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+                    th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: right; }
+                    th { background: #f0f0f0; }
+                    .num { direction: ltr; text-align: left; }
+                    .summary { margin-top: 15px; font-size: 0.9rem; }
+                    .summary td { border: 1px solid #ccc; padding: 8px; font-weight: bold; }
+                </style></head><body>
+                    <div class="header"><h1>${esc(facilityName)}</h1><div>كشف حساب عميل</div></div>
+                    <div class="info">
+                        <div><strong>العميل:</strong> ${esc(c.customer)}</div>
+                        <div><strong>رقم الهوية:</strong> ${esc(c.customer_id_number || c.patient_national_id || '-')}</div>
+                        <div><strong>النوع:</strong> ${c.customer_type === 'patient' ? '🏥 مريض' : '🏢 عميل'}</div>
+                        <div><strong>تاريخ الكشف:</strong> ${new Date().toLocaleDateString('ar-EG')}</div>
+                    </div>
+                    <table>
+                        <thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الاستحقاق</th><th>الأصلي</th><th>المحصّل</th><th>المتبقي</th><th>الحالة</th></tr></thead>
+                        <tbody>
+                            ${list.map(r => `<tr>
+                                <td>${esc(r.invoiceNo)}</td>
+                                <td>${esc(r.invoiceDate || '-')}</td>
+                                <td>${esc(r.dueDate || '-')}</td>
+                                <td class="num">${(Number(r.originalAmount) || 0).toFixed(3)}</td>
+                                <td class="num">${(Number(r.paidAmount) || 0).toFixed(3)}</td>
+                                <td class="num" style="color:#b91c1c;">${(Number(r.remainingAmount) || 0).toFixed(3)}</td>
+                                <td>${statusText(r)}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                    <table class="summary">
+                        <tr><td>إجمالي الأصلي: ${total.toFixed(3)}</td><td>إجمالي المحصّل: ${paid.toFixed(3)}</td><td style="color:#b91c1c;">إجمالي المتبقي: ${rem.toFixed(3)}</td></tr>
+                    </table>
+                    <div style="margin-top: 40px; font-size: 0.8rem; color: #777; text-align: center;">
+                        تم إنشاء هذا الكشف بواسطة Clinical Cloud — ${new Date().toLocaleString('ar-EG')}
+                    </div>
+                </body></html>`);
+            w.document.close();
+            setTimeout(() => { w.focus(); w.print(); }, 300);
+        }
+        function clearRecFilters() {
+            document.getElementById('recFromDate').value = '';
+            document.getElementById('recToDate').value = '';
+            document.getElementById('recStatusFilter').value = '';
+            document.getElementById('recTypeFilter').value = '';
+            document.getElementById('recSearch').value = '';
+            renderReceivablesReport();
+        }
+        function clearPayFilters() {
+            document.getElementById('payFromDate').value = '';
+            document.getElementById('payToDate').value = '';
+            document.getElementById('payStatusFilter').value = '';
+            document.getElementById('paySearch').value = '';
+            renderPayablesReport();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
