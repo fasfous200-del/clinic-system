@@ -41,11 +41,12 @@
         .btn-action { background: #27ae60; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: bold; width: auto; }
         .btn-action:hover { background: #219653; }
         .btn-delete-pending { background: #c0392b; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; font-weight: bold; margin-right: 5px; width: auto; }
+        .btn-print { background: #7c3aed; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; font-weight: bold; margin-right: 5px; width: auto; }
         .tax-header-box { background: #f8f9fa; border: 1px dashed #cbd5e1; padding: 10px; border-radius: 6px; margin-bottom: 12px; font-size: 0.88rem; }
     </style>
 </head>
 <body>
-    <a href="dashboard.html" class="close-btn" title="العودة لوحة التحكم">✕</a>
+    <a href="dashboard.html" class="close-btn" title="العودة">✕</a>
     <header>
         <h1 id="facilityTitle">قسم المحاسبة والفواتير</h1>
         <p id="userInfo" style="margin: 5px 0 0 0; font-size: 0.9rem;"></p>
@@ -122,54 +123,33 @@
     <script>
         const WORLD_TZ = 'Asia/Jerusalem';
         let timeOffsetMs = 0, worldTimeSynced = false;
+        let currencyGlobal = 'شيكل';
+        let allPatientsGlobal = [];
+        let allReceivablesGlobal = [];
+        let globalBillingList = [];
+        let currentClinicId = "";
+        let facilityName = 'المركز الطبي';
 
-        async function fetchJsonWithTimeout(url, ms) {
-            const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms);
-            try { const r = await fetch(url, { signal: ctrl.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
-            finally { clearTimeout(t); }
-        }
-        async function syncWorldTime() {
-            const sources = [
-                async () => new Date((await fetchJsonWithTimeout('https://worldtimeapi.org/api/timezone/Asia/Jerusalem', 4000)).utc_datetime).getTime(),
-                async () => new Date((await fetchJsonWithTimeout('https://timeapi.io/api/Time/current/zone?timeZone=UTC', 4000)).dateTime.slice(0,23) + 'Z').getTime()
-            ];
-            for (const src of sources) {
-                try { const t0 = Date.now(); const s = await src(); const t1 = Date.now();
-                    if (!isNaN(s)) { timeOffsetMs = s + (t1 - t0)/2 - t1; worldTimeSynced = true; return true; } } catch(e) {}
-            }
-            return false;
-        }
+        function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
         function nowWorld() { return new Date(Date.now() + timeOffsetMs); }
         function jerParts(d) {
             const parts = new Intl.DateTimeFormat('en-GB', { timeZone: WORLD_TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(d || nowWorld());
             const o = {}; parts.forEach(p => { o[p.type] = p.value; }); return o;
         }
         function todayJer() { const p = jerParts(); return `${p.year}-${p.month}-${p.day}`; }
-        function startWorldClock() {
-            const el = document.getElementById('worldClock'); if (!el) return;
-            const tick = () => { const p = jerParts(); el.textContent = `🕒 توقيت القدس (${worldTimeSynced ? 'متزامن' : '⚠️ وقت الجهاز'}): ${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`; };
-            tick(); setInterval(tick, 1000);
-        }
-
-        let currencyGlobal = 'شيكل';
-        let allPatientsGlobal = [];
-        let allReceivablesGlobal = [];
-        let globalBillingList = [];
-        let currentClinicId = "";
-
-        function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
         async function initBillingPage() {
             const userStr = localStorage.getItem('user');
             currentClinicId = localStorage.getItem('current_clinic_id');
             if (!userStr || !currentClinicId) { window.location.href = 'login.html'; return; }
-            await syncWorldTime(); startWorldClock();
             try {
                 const doc = await db.collection("sys_settings").doc(currentClinicId).get();
                 if (doc.exists) {
                     const s = doc.data();
-                    document.getElementById('facilityTitle').textContent = s.facility_name || 'قسم المحاسبة';
-                    document.getElementById('txtFacilityName').textContent = s.facility_name || 'المركز الطبي';
+                    facilityName = s.facility_name || 'المركز الطبي';
+                    document.getElementById('facilityTitle').textContent = facilityName;
+                    document.getElementById('txtFacilityName').textContent = facilityName;
                     currencyGlobal = s.currency || 'شيكل';
                     document.getElementById('txtTaxNumber').textContent = s.tax_number || '-';
                 }
@@ -237,15 +217,10 @@
                     if (inv.type === 'laboratory') badge = `<span class="badge-source" style="background:#8e44ad;">🧪 مختبر</span>`;
                     if (inv.type === 'pharmacy') badge = `<span class="badge-source" style="background:#27ae60;">💊 صيدلية</span>`;
                     const doctorInfo = inv.doctor_name ? `<br><small style="color:#2980b9; font-weight:bold;">🩺 الطبيب: د. ${esc(inv.doctor_name)}</small>` : '';
-
-                    // علامة الربط بالذمة
                     const linkedRec = inv.receivable_id ? allReceivablesGlobal.find(r => r.id === inv.receivable_id) : null;
                     let recBadge = '';
-                    if (linkedRec) {
-                        recBadge = `<span class="badge-receivable">🔗 مرتبطة بذمة (${esc(linkedRec.status)})</span>`;
-                    } else if (rem > 0.001) {
-                        recBadge = `<span class="badge-receivable" style="background:#f59e0b;">⚠ بلا ذمة</span>`;
-                    }
+                    if (linkedRec) recBadge = `<span class="badge-receivable">🔗 مرتبطة بذمة (${esc(linkedRec.status)})</span>`;
+                    else if (rem > 0.001) recBadge = `<span class="badge-receivable" style="background:#f59e0b;">⚠ بلا ذمة</span>`;
 
                     allBody.innerHTML += `<tr>
                         <td><strong>${esc(inv.patient_name)}</strong> ${badge} ${recBadge} ${doctorInfo}</td>
@@ -253,7 +228,9 @@
                         <td>${total.toFixed(2)} ${esc(currencyGlobal)}</td>
                         <td style="color:#27ae60;">${paid.toFixed(2)} ${esc(currencyGlobal)}</td>
                         <td style="color:#c0392b; font-weight:bold;">${rem.toFixed(2)} ${esc(currencyGlobal)}</td>
-                        <td>${stBadge}</td>
+                        <td>${stBadge}
+                            <button class="btn-print" onclick="printBilling('${esc(inv.id)}')" style="margin-top:4px;">🖨️ طباعة</button>
+                        </td>
                     </tr>`;
                 });
             }
@@ -298,25 +275,14 @@
                 : `✔ تم دفع الفاتورة بالكامل — لن يتم إنشاء أي ذمة مدينة.`;
         }
 
-        /**
-         * مزامنة الذمة المدينة مع الفاتورة.
-         * - المتبقي = 0 → لا تُنشأ ذمة (أو تُحدَّث إن كانت موجودة لـ"مدفوعة").
-         * - المتبقي > 0 → تُنشأ أو تُحدَّث الذمة.
-         * ترجع receivableId المستخدم.
-         */
         async function syncReceivableForInvoice(invObj, paidAmount, totalAmount) {
             const total = Number(totalAmount) || 0;
             const paid = Number(paidAmount) || 0;
             const rem = Math.max(0, total - paid);
             const billingId = String(invObj.id);
-
-            // البحث عن ذمة مرتبطة سابقاً
             let linkedRec = allReceivablesGlobal.find(r => String(r.billing_id || '') === billingId);
-
-            // إذا لا يوجد متبقي ولا ذمة سابقة → لا شيء
             if (rem <= 0.001 && !linkedRec) return null;
 
-            // بيانات المريض
             const patient = allPatientsGlobal.find(p => String(p.id) === String(invObj.patient_id)) || {};
             const customerName = invObj.patient_name || patient.name || 'عميل نقدي';
             const nationalId = patient.national_id || patient.id_number || invObj.national_id || '';
@@ -368,8 +334,6 @@
                     createdAt: Date.now()
                 });
             }
-
-            // سجل الدفعة
             if (paid > 0) {
                 await db.collection("facility_customer_payments").add({
                     clinic_id: currentClinicId, receivableId: recId, billingId: billingId,
@@ -380,7 +344,6 @@
                     source: 'billing', timestamp: Date.now()
                 });
             }
-
             return recId;
         }
 
@@ -389,14 +352,11 @@
             const id = document.getElementById('selectedItemId').value;
             const pId = document.getElementById('selectedPatientId').value;
             if (!id) { alert('اختر طلباً للدفع أولاً!'); return; }
-
             const totalVal = parseFloat(document.getElementById('invTotalAmount').value) || 0;
             const paidVal = parseFloat(document.getElementById('invPaidAmount').value) || 0;
             const method = document.getElementById('invPaymentMethod').value;
-
             const invObj = globalBillingList.find(b => String(b.id) === String(id));
             if (!invObj) { alert('لم يتم العثور على الفاتورة.'); return; }
-
             invObj.total_amount = totalVal;
             invObj.paid_amount = paidVal;
             invObj.amount = totalVal;
@@ -405,7 +365,6 @@
             const pat = allPatientsGlobal.find(p => String(p.id) === String(pId)) || {};
             invObj.national_id = pat.national_id || pat.id_number || invObj.national_id || '';
             invObj.file_number = pat.file_number || invObj.file_number || '';
-
             if (paidVal >= totalVal && totalVal > 0) invObj.status = 'paid';
             else if (paidVal > 0) invObj.status = 'partial';
             else invObj.status = 'approved';
@@ -413,7 +372,6 @@
 
             try {
                 await db.collection("sys_billing").doc(String(id)).set(invObj, { merge: true });
-
                 let recId = null;
                 try {
                     recId = await syncReceivableForInvoice(invObj, paidVal, totalVal);
@@ -425,20 +383,59 @@
                     console.error("Receivable sync error:", recErr);
                     alert('⚠️ تم اعتماد الفاتورة لكن تعذّرت مزامنة الذمة: ' + (recErr.message || recErr));
                 }
-
                 const rem = Math.max(0, totalVal - paidVal);
-                if (rem > 0.001) {
-                    alert(`✔ تم اعتماد الدفعة سحابياً.\n💾 تم إنشاء/تحديث ذمة مدينة بمبلغ متبقٍ: ${rem.toFixed(2)} ${currencyGlobal}\n📈 ستظهر في صفحة الذمم المدينة.`);
-                } else {
-                    alert('✔ تم اعتماد الدفعة سحابياً بالكامل — لا توجد ذمة مدينة.');
-                }
-
+                if (rem > 0.001) alert(`✔ تم اعتماد الدفعة سحابياً.\n💾 تم إنشاء/تحديث ذمة مدينة بمبلغ متبقٍ: ${rem.toFixed(2)} ${currencyGlobal}\n📈 ستظهر في صفحة الذمم المدينة.`);
+                else alert('✔ تم اعتماد الدفعة سحابياً بالكامل — لا توجد ذمة مدينة.');
                 document.getElementById('invoiceForm').reset();
                 document.getElementById('selectedItemId').value = '';
                 document.getElementById('selectedPatientId').value = '';
                 onMethodChange();
             } catch(err) { console.error(err); alert('خطأ في اعتماد الدفعة.'); }
         });
+
+        /* ============ طباعة فاتورة محاسبة ============ */
+        function printBilling(id) {
+            const inv = globalBillingList.find(b => String(b.id) === String(id));
+            if (!inv) return;
+            const total = parseFloat(inv.total_amount || inv.amount) || 0;
+            const paid = parseFloat(inv.paid_amount) || 0;
+            const rem = Math.max(0, total - paid);
+            const w = window.open('', '_blank');
+            w.document.write(`
+                <!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8">
+                <title>فاتورة ${esc(inv.patient_name)}</title>
+                <style>
+                    @page { size: A4; margin: 1.5cm; }
+                    body { font-family: 'Segoe UI', Tahoma, sans-serif; color: #111; margin: 0; }
+                    .header { text-align: center; border-bottom: 3px solid #e67e22; padding-bottom: 12px; margin-bottom: 20px; }
+                    .header h1 { margin: 0; font-size: 1.3rem; color: #e67e22; }
+                    .info { background: #fef3c7; padding: 12px; border-radius: 6px; margin-bottom: 15px; font-size: 0.9rem; line-height: 1.8; }
+                    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+                    th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: right; }
+                    th { background: #1e293b; color: white; }
+                    .num { direction: ltr; text-align: left; }
+                    .footer { margin-top: 30px; text-align: center; font-size: 0.78rem; color: #777; border-top: 1px solid #ddd; padding-top: 10px; }
+                </style></head><body>
+                    <div class="header"><h1>${esc(facilityName || 'المركز الطبي')}</h1><div>فاتورة / إيصال</div></div>
+                    <div class="info">
+                        <div><strong>المريض:</strong> ${esc(inv.patient_name)}</div>
+                        <div><strong>البيان:</strong> ${esc(inv.description || inv.item_name || '-')}</div>
+                        <div><strong>التاريخ:</strong> ${new Date(inv.updated_at || inv.created_at || Date.now()).toLocaleDateString('ar-EG')}</div>
+                        <div><strong>طريقة الدفع:</strong> ${esc(inv.payment_method || '-')}</div>
+                    </div>
+                    <table>
+                        <tr><th>الإجمالي</th><td class="num">${total.toFixed(2)}</td></tr>
+                        <tr><th>المدفوع</th><td class="num">${paid.toFixed(2)}</td></tr>
+                        <tr><th>المتبقي</th><td class="num" style="color:#b91c1c; font-weight:bold;">${rem.toFixed(2)}</td></tr>
+                    </table>
+                    ${rem > 0.001 ? `<div style="background:#fef2f2; border:1px solid #fecaca; padding:10px; border-radius:6px; margin-top:15px; color:#991b1b; font-size:0.85rem;">
+                        ⚠️ يوجد مبلغ متبقٍ كذمة مدينة على المريض بمقدار ${rem.toFixed(2)} ${esc(currencyGlobal)}
+                    </div>` : ''}
+                    <div class="footer">شكراً لتعاملكم معنا — ${esc(facilityName || 'المركز الطبي')}<br>تمت الطباعة: ${new Date().toLocaleString('ar-EG')}</div>
+                </body></html>`);
+            w.document.close();
+            setTimeout(() => { w.focus(); w.print(); }, 300);
+        }
 
         window.onload = initBillingPage;
     </script>
