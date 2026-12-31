@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title id="appTitle">لوحة التحكم - Clinical Cloud</title>
-    <!-- مكتبات Firebase المتوافقة مع المتصفح -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script>
@@ -31,69 +30,43 @@
             --bg-color: #F8FAFC;
         }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-color); margin: 0; padding: 20px; color: var(--dark-color); }
-        
-        /* ترويسة متطورة مقسمة إلى ثلاثة أجزاء متوازنة */
-        header { 
-            background: linear-gradient(135deg, var(--dark-color), #1E293B); 
-            color: white; 
-            padding: 20px 30px; 
-            border-radius: 14px; 
-            display: flex; 
-            align-items: center; 
-            justify-content: space-between; 
-            margin-bottom: 25px; 
-            box-shadow: 0 10px 25px rgba(0,0,0,0.05); 
-            border-top: 4px solid var(--primary-color); 
-        }
 
-        /* الطرف الأيمن: الشعار المخصص المطابق للطلب */
-        .header-right {
+        header {
+            background: linear-gradient(135deg, var(--dark-color), #1E293B);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 14px;
             display: flex;
             align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border-top: 4px solid var(--primary-color);
         }
-        .facility-logo { 
-            display: block; 
-            width: 75px; 
-            height: 75px; 
-            object-fit: contain; 
-            background: white; 
-            border-radius: 12px; 
-            padding: 6px; 
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15); 
+
+        .header-right { display: flex; align-items: center; }
+        .facility-logo {
+            display: block;
+            width: 75px;
+            height: 75px;
+            object-fit: contain;
+            background: white;
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
             border: 2px solid rgba(255,255,255,0.2);
         }
 
-        /* المنتصف: اسم العيادة والترحيب */
-        .header-center {
-            text-align: center;
-            flex-grow: 1;
-            padding: 0 20px;
-        }
+        .header-center { text-align: center; flex-grow: 1; padding: 0 20px; }
         h1 { margin: 0 0 6px 0; font-size: 1.8rem; font-weight: 700; }
         .user-welcome { font-size: 0.95rem; color: #94A3B8; }
 
-        /* الطرف الأيسر: اسم البرنامج بالإنجليزي والعربي */
-        .header-left {
-            text-align: left;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-        .brand-title-en {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--primary-color);
-            letter-spacing: 0.5px;
-        }
-        .brand-title-ar {
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: #E2E8F0;
-            margin-top: 2px;
-        }
+        .header-left { text-align: left; display: flex; flex-direction: column; justify-content: center; }
+        .brand-title-en { font-size: 1.1rem; font-weight: 700; color: var(--primary-color); letter-spacing: 0.5px; }
+        .brand-title-ar { font-size: 0.95rem; font-weight: 600; color: #E2E8F0; margin-top: 2px; }
 
         .ticker-bar { background: white; color: var(--primary-color); padding: 12px 20px; border-radius: 10px; font-size: 0.95rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); border-right: 4px solid var(--primary-color); font-weight: 600; }
-        
+
         .nav-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; max-width: 1200px; margin: 0 auto; }
         .nav-card { background: white; border-radius: 14px; padding: 22px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.03); transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; justify-content: space-between; border-top: 5px solid var(--primary-color); border: 1px solid #E2E8F0; border-top-width: 5px; }
 
@@ -102,10 +75,7 @@
         .nav-card h3 { margin: 10px 0 6px 0; color: var(--dark-color); font-size: 1.15rem; }
         .nav-card p { color: #64748B; font-size: 0.88rem; margin-bottom: 18px; line-height: 1.5; }
 
-        .nav-card.narrow {
-            max-width: 100%;
-            border-top-color: var(--secondary-color);
-        }
+        .nav-card.narrow { max-width: 100%; border-top-color: var(--secondary-color); }
 
         .card-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
         .btn-action { text-decoration: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; font-size: 0.9rem; color: white; transition: opacity 0.2s; }
@@ -115,6 +85,8 @@
         .appointments-card { border-top-color: var(--secondary-color); }
         .doctor { border-top-color: var(--primary-color); }
         .billing { border-top-color: #F59E0B; }
+        .receivables { border-top-color: #16A34A; }
+        .payables    { border-top-color: #DC2626; }
         .lab { border-top-color: #8B5CF6; }
         .radiology { border-top-color: #3B82F6; }
         .pharmacy { border-top-color: #10B981; }
@@ -128,7 +100,7 @@
 
         .btn-logout { background: #EF4444; margin-top: 25px; display: inline-block; padding: 10px 25px; border-radius: 8px; }
         .super-admin { border-top-color: #EAB308; }
-        
+
         .sub-banner { max-width: 1200px; margin: 0 auto 20px; background: white; border-radius: 12px; padding: 16px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); display: none; border-right: 6px solid var(--secondary-color); border: 1px solid #E2E8F0; border-right-width: 6px; }
         .sub-banner.warn { border-right-color: #F59E0B; background: #FFFBEB; }
         .sub-banner.bad { border-right-color: #EF4444; background: #FEF2F2; }
@@ -147,18 +119,13 @@
 <body>
 
     <header>
-        <!-- الطرف الأيمن: الشعار الدقيق المطابق لصورتك تماماً -->
         <div class="header-right">
             <img id="facilityLogo" class="facility-logo" alt="شعار كلينكال كلود" src="">
         </div>
-
-        <!-- المنتصف: اسم العيادة والترحيب -->
         <div class="header-center">
             <h1 id="facilityHeader">Clinical Cloud</h1>
             <div class="user-welcome" id="userInfo">جاري التحقق من الصلاحيات والإضافات عبر السحاب...</div>
         </div>
-
-        <!-- الطرف الأيسر: اسم البرنامج بالإنجليزي والعربي -->
         <div class="header-left">
             <span class="brand-title-en">Clinical Cloud</span>
             <span class="brand-title-ar">كلينكال كلود</span>
@@ -197,6 +164,26 @@
             <p>استقبال المرضى وتسديد الكشفيات والخدمات.</p>
             <div class="card-actions">
                 <a href="billing.html" class="btn-action btn-enter" style="background:#F59E0B;">دخول الصندوق</a>
+            </div>
+        </div>
+
+        <!-- ✅ الذمم المدينة (العملاء) -->
+        <div class="nav-card receivables" id="card_receivables">
+            <div class="nav-icon">📈</div>
+            <h3>الذمم المدينة (العملاء)</h3>
+            <p>متابعة المبالغ المستحقة على العملاء وتسجيل التحصيلات.</p>
+            <div class="card-actions">
+                <a href="receivables.html" class="btn-action btn-enter" style="background:#16A34A;">فتح الذمم المدينة</a>
+            </div>
+        </div>
+
+        <!-- ✅ الذمم الدائنة (الموردون) -->
+        <div class="nav-card payables" id="card_payables">
+            <div class="nav-icon">📉</div>
+            <h3>الذمم الدائنة (الموردون)</h3>
+            <p>متابعة المستحقات للموردين وتسجيل الدفعات.</p>
+            <div class="card-actions">
+                <a href="payables.html" class="btn-action btn-enter" style="background:#DC2626;">فتح الذمم الدائنة</a>
             </div>
         </div>
 
@@ -322,6 +309,8 @@
             appointments: 'card_appointments',
             doctor:       'card_doctor',
             billing:      'card_billing',
+            receivables:  'card_receivables',
+            payables:     'card_payables',
             sales:        'card_sales',
             purchases:    'card_purchases',
             inventory:    'card_inventory',
@@ -333,8 +322,8 @@
         };
 
         const ROLE_DEFAULTS = {
-            reception:  ['appointments', 'billing', 'sales'],
-            accountant: ['billing', 'sales', 'purchases', 'expenses', 'reports'],
+            reception:  ['appointments', 'billing', 'sales', 'receivables'],
+            accountant: ['billing', 'sales', 'purchases', 'expenses', 'reports', 'receivables', 'payables'],
             nurse:      ['appointments', 'doctor'],
             manager:    Object.keys(PERM_TO_CARD)
         };
@@ -394,26 +383,20 @@
                 <div class="sub-bar"><div style="width:${pct}%"></div></div>`;
         }
 
-        // دالة جلب الشعار المطابق تماماً للصورة (سحابة ثنائية اللون مع نبض القلب في المنتصف)
         function listenFacility(ownerId) {
             db.collection("sys_settings").doc(ownerId).onSnapshot((doc) => {
                 const logo = document.getElementById('facilityLogo');
+                const defaultLogo = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 340'><path fill='%230EA5E9' d='M256 30C140 30 50 120 50 215c0 30 8 58 22 83h184V30z'/><path fill='%2310B981' d='M256 30v268h184c14-25 22-53 22-83 0-95-90-185-206-185z'/><path fill='none' stroke='%230EA5E9' stroke-width='22' stroke-linecap='round' stroke-linejoin='round' d='M70 215h90l25-45 35 90 35-70 20 25h167'/></svg>";
                 if (doc.exists) {
                     const st = doc.data();
                     if (st.facility_name) {
                         document.getElementById('facilityHeader').textContent = st.facility_name;
                         document.title = st.facility_name + ' - Clinical Cloud';
                     }
-                    if (st.facility_logo) { 
-                        logo.src = st.facility_logo; 
-                        logo.style.display = 'block'; 
-                    } else {
-                        // شعار السحابة الطبية والنبض الاحترافي المطابق لصورتك تماماً
-                        logo.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 340'><path fill='%230EA5E9' d='M256 30C140 30 50 120 50 215c0 30 8 58 22 83h184V30z'/><path fill='%2310B981' d='M256 30v268h184c14-25 22-53 22-83 0-95-90-185-206-185z'/><path fill='none' stroke='%230EA5E9' stroke-width='22' stroke-linecap='round' stroke-linejoin='round' d='M70 215h90l25-45 35 90 35-70 20 25h167'/></svg>";
-                        logo.style.display = 'block';
-                    }
+                    logo.src = st.facility_logo || defaultLogo;
+                    logo.style.display = 'block';
                 } else {
-                    logo.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 340'><path fill='%230EA5E9' d='M256 30C140 30 50 120 50 215c0 30 8 58 22 83h184V30z'/><path fill='%2310B981' d='M256 30v268h184c14-25 22-53 22-83 0-95-90-185-206-185z'/><path fill='none' stroke='%230EA5E9' stroke-width='22' stroke-linecap='round' stroke-linejoin='round' d='M70 215h90l25-45 35 90 35-70 20 25h167'/></svg>";
+                    logo.src = defaultLogo;
                     logo.style.display = 'block';
                 }
             });
@@ -464,6 +447,9 @@
 
                 if (isAdmin) {
                     Object.keys(ADDON_CARDS).forEach(k => showCard(ADDON_CARDS[k], isModuleActive(mods[k])));
+                    // الأدمن يرى بطاقات الذمم دائماً
+                    showCard('card_receivables', true);
+                    showCard('card_payables', true);
                 } else {
                     const perms = Array.isArray(cloudData.permissions)
                         ? cloudData.permissions
