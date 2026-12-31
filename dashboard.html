@@ -16,77 +16,39 @@
         appId: "1:224792664588:web:22b9450c0d7ae68e3d2c29",
         measurementId: "G-1CR1SK02ET"
       };
-      if (!firebase.apps.length) {
-          firebase.initializeApp(firebaseConfig);
-      }
+      if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
       const db = firebase.firestore();
     </script>
     <script src="sys-core.js"></script>
     <style>
-        :root {
-            --primary-color: #0EA5E9;
-            --secondary-color: #10B981;
-            --dark-color: #0F172A;
-            --bg-color: #F8FAFC;
-        }
+        :root { --primary-color: #0EA5E9; --secondary-color: #10B981; --dark-color: #0F172A; --bg-color: #F8FAFC; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-color); margin: 0; padding: 20px; color: var(--dark-color); }
-
-        header {
-            background: linear-gradient(135deg, var(--dark-color), #1E293B);
-            color: white;
-            padding: 20px 30px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 25px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
-            border-top: 4px solid var(--primary-color);
-        }
-
+        header { background: linear-gradient(135deg, var(--dark-color), #1E293B); color: white; padding: 20px 30px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); border-top: 4px solid var(--primary-color); }
         .header-right { display: flex; align-items: center; }
-        .facility-logo {
-            display: block;
-            width: 75px;
-            height: 75px;
-            object-fit: contain;
-            background: white;
-            border-radius: 12px;
-            padding: 6px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            border: 2px solid rgba(255,255,255,0.2);
-        }
-
+        .facility-logo { display: block; width: 75px; height: 75px; object-fit: contain; background: white; border-radius: 12px; padding: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border: 2px solid rgba(255,255,255,0.2); }
         .header-center { text-align: center; flex-grow: 1; padding: 0 20px; }
         h1 { margin: 0 0 6px 0; font-size: 1.8rem; font-weight: 700; }
         .user-welcome { font-size: 0.95rem; color: #94A3B8; }
-
         .header-left { text-align: left; display: flex; flex-direction: column; justify-content: center; }
         .brand-title-en { font-size: 1.1rem; font-weight: 700; color: var(--primary-color); letter-spacing: 0.5px; }
         .brand-title-ar { font-size: 0.95rem; font-weight: 600; color: #E2E8F0; margin-top: 2px; }
-
         .ticker-bar { background: white; color: var(--primary-color); padding: 12px 20px; border-radius: 10px; font-size: 0.95rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); border-right: 4px solid var(--primary-color); font-weight: 600; }
-
         .nav-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; max-width: 1200px; margin: 0 auto; }
         .nav-card { background: white; border-radius: 14px; padding: 22px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.03); transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; justify-content: space-between; border-top: 5px solid var(--primary-color); border: 1px solid #E2E8F0; border-top-width: 5px; }
-
         .nav-card:hover { transform: translateY(-4px); box-shadow: 0 10px 25px rgba(14, 165, 233, 0.1); }
         .nav-icon { font-size: 2.8rem; margin-bottom: 12px; }
         .nav-card h3 { margin: 10px 0 6px 0; color: var(--dark-color); font-size: 1.15rem; }
         .nav-card p { color: #64748B; font-size: 0.88rem; margin-bottom: 18px; line-height: 1.5; }
-
         .nav-card.narrow { max-width: 100%; border-top-color: var(--secondary-color); }
-
         .card-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
         .btn-action { text-decoration: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; font-size: 0.9rem; color: white; transition: opacity 0.2s; }
         .btn-enter { background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); flex: 1; }
         .btn-enter:hover { opacity: 0.9; }
-
         .appointments-card { border-top-color: var(--secondary-color); }
         .doctor { border-top-color: var(--primary-color); }
         .billing { border-top-color: #F59E0B; }
         .receivables { border-top-color: #16A34A; }
-        .payables    { border-top-color: #DC2626; }
+        .payables { border-top-color: #DC2626; }
         .lab { border-top-color: #8B5CF6; }
         .radiology { border-top-color: #3B82F6; }
         .pharmacy { border-top-color: #10B981; }
@@ -97,10 +59,8 @@
         .reports { border-top-color: #7C3AED; }
         .sys-users { border-top-color: var(--dark-color); }
         .sys-settings { border-top-color: #475569; }
-
         .btn-logout { background: #EF4444; margin-top: 25px; display: inline-block; padding: 10px 25px; border-radius: 8px; }
         .super-admin { border-top-color: #EAB308; }
-
         .sub-banner { max-width: 1200px; margin: 0 auto 20px; background: white; border-radius: 12px; padding: 16px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); display: none; border-right: 6px solid var(--secondary-color); border: 1px solid #E2E8F0; border-right-width: 6px; }
         .sub-banner.warn { border-right-color: #F59E0B; background: #FFFBEB; }
         .sub-banner.bad { border-right-color: #EF4444; background: #FEF2F2; }
@@ -117,177 +77,104 @@
     </style>
 </head>
 <body>
-
     <header>
-        <div class="header-right">
-            <img id="facilityLogo" class="facility-logo" alt="شعار كلينكال كلود" src="">
-        </div>
+        <div class="header-right"><img id="facilityLogo" class="facility-logo" alt="شعار" src=""></div>
         <div class="header-center">
             <h1 id="facilityHeader">Clinical Cloud</h1>
-            <div class="user-welcome" id="userInfo">جاري التحقق من الصلاحيات والإضافات عبر السحاب...</div>
+            <div class="user-welcome" id="userInfo">جاري التحقق...</div>
         </div>
         <div class="header-left">
             <span class="brand-title-en">Clinical Cloud</span>
             <span class="brand-title-ar">كلينكال كلود</span>
         </div>
     </header>
-
     <div class="sub-banner" id="subBanner"></div>
-
     <div class="ticker-bar" id="tickerBar">
         <span id="clockDisplay">⏰--:--:--</span>
-        <span id="tickerContent">لوحة التحكم والخدمات الطبية السحابية المباشرة (متصل بالسحاب)</span>
+        <span id="tickerContent">لوحة التحكم والخدمات الطبية السحابية المباشرة</span>
     </div>
-
     <div class="nav-grid">
         <div class="nav-card appointments-card narrow" id="card_appointments">
-            <div class="nav-icon">📅</div>
-            <h3>الرئيسية وحجز المواعيد</h3>
+            <div class="nav-icon">📅</div><h3>الرئيسية وحجز المواعيد</h3>
             <p>تسجيل المرضى وحجز وتنسيق المواعيد الطبية.</p>
-            <div class="card-actions">
-                <a href="appointments.html" class="btn-action btn-enter">دخول القسم</a>
-            </div>
+            <div class="card-actions"><a href="appointments.html" class="btn-action btn-enter">دخول القسم</a></div>
         </div>
-
         <div class="nav-card doctor" id="card_doctor">
-            <div class="nav-icon">🩺</div>
-            <h3>عيادة الطبيب</h3>
+            <div class="nav-icon">🩺</div><h3>عيادة الطبيب</h3>
             <p>معاينة المرضى وكتابة التشخيص والوصفات الطبية.</p>
-            <div class="card-actions">
-                <a href="doctor.html" class="btn-action btn-enter">دخول العيادة</a>
-            </div>
+            <div class="card-actions"><a href="doctor.html" class="btn-action btn-enter">دخول العيادة</a></div>
         </div>
-
         <div class="nav-card billing" id="card_billing">
-            <div class="nav-icon">💰</div>
-            <h3>المحاسبة والافتتاحية</h3>
+            <div class="nav-icon">💰</div><h3>المحاسبة والافتتاحية</h3>
             <p>استقبال المرضى وتسديد الكشفيات والخدمات.</p>
-            <div class="card-actions">
-                <a href="billing.html" class="btn-action btn-enter" style="background:#F59E0B;">دخول الصندوق</a>
-            </div>
+            <div class="card-actions"><a href="billing.html" class="btn-action btn-enter" style="background:#F59E0B;">دخول الصندوق</a></div>
         </div>
-
-        <!-- ✅ الذمم المدينة (العملاء) -->
         <div class="nav-card receivables" id="card_receivables">
-            <div class="nav-icon">📈</div>
-            <h3>الذمم المدينة (العملاء)</h3>
+            <div class="nav-icon">📈</div><h3>الذمم المدينة (العملاء)</h3>
             <p>متابعة المبالغ المستحقة على العملاء وتسجيل التحصيلات.</p>
-            <div class="card-actions">
-                <a href="receivables.html" class="btn-action btn-enter" style="background:#16A34A;">فتح الذمم المدينة</a>
-            </div>
+            <div class="card-actions"><a href="receivables.html" class="btn-action btn-enter" style="background:#16A34A;">فتح الذمم المدينة</a></div>
         </div>
-
-        <!-- ✅ الذمم الدائنة (الموردون) -->
         <div class="nav-card payables" id="card_payables">
-            <div class="nav-icon">📉</div>
-            <h3>الذمم الدائنة (الموردون)</h3>
+            <div class="nav-icon">📉</div><h3>الذمم الدائنة (الموردون)</h3>
             <p>متابعة المستحقات للموردين وتسجيل الدفعات.</p>
-            <div class="card-actions">
-                <a href="payables.html" class="btn-action btn-enter" style="background:#DC2626;">فتح الذمم الدائنة</a>
-            </div>
+            <div class="card-actions"><a href="payables.html" class="btn-action btn-enter" style="background:#DC2626;">فتح الذمم الدائنة</a></div>
         </div>
-
-        <!-- الأقسام الإضافية (لا تظهر إلا إذا تم تفعيلها للعيادة) -->
         <div class="nav-card lab" id="card_lab" style="display:none;">
-            <div class="nav-icon">🧪</div>
-            <h3>قسم المختبر والفحوصات</h3>
+            <div class="nav-icon">🧪</div><h3>قسم المختبر والفحوصات</h3>
             <p>طلب وإنجاز الفحوصات وإدارة معايير المختبر.</p>
-            <div class="card-actions">
-                <a href="laboratory.html" class="btn-action btn-enter" style="background:#8B5CF6;">دخول المختبر</a>
-            </div>
+            <div class="card-actions"><a href="laboratory.html" class="btn-action btn-enter" style="background:#8B5CF6;">دخول المختبر</a></div>
         </div>
-
         <div class="nav-card radiology" id="card_radiology" style="display:none;">
-            <div class="nav-icon">🩻</div>
-            <h3>قسم الأشعة (X-Ray)</h3>
+            <div class="nav-icon">🩻</div><h3>قسم الأشعة (X-Ray)</h3>
             <p>إدارة صور الأشعة، الفحوصات، وتكاليفها.</p>
-            <div class="card-actions">
-                <a href="radiology.html" class="btn-action btn-enter" style="background:#3B82F6;">دخول الأشعة</a>
-            </div>
+            <div class="card-actions"><a href="radiology.html" class="btn-action btn-enter" style="background:#3B82F6;">دخول الأشعة</a></div>
         </div>
-
         <div class="nav-card pharmacy" id="card_pharmacy" style="display:none;">
-            <div class="nav-icon">💊</div>
-            <h3>قسم الصيدلية والأدوية</h3>
+            <div class="nav-icon">💊</div><h3>قسم الصيدلية والأدوية</h3>
             <p>صرف الوصفات الطبية ومتابعة مخزون الأدوية.</p>
-            <div class="card-actions">
-                <a href="pharmacy.html" class="btn-action btn-enter" style="background:#10B981;">دخول الصيدلية</a>
-            </div>
+            <div class="card-actions"><a href="pharmacy.html" class="btn-action btn-enter" style="background:#10B981;">دخول الصيدلية</a></div>
         </div>
-
         <div class="nav-card sales" id="card_sales">
-            <div class="nav-icon">🛒</div>
-            <h3>نقطة المبيعات والصرف</h3>
+            <div class="nav-icon">🛒</div><h3>نقطة المبيعات والصرف</h3>
             <p>إصدار فواتير المبيعات وصرف المواد والبنود.</p>
-            <div class="card-actions">
-                <a href="sales.html" class="btn-action btn-enter" style="background:#06B6D4;">فتح المبيعات</a>
-            </div>
+            <div class="card-actions"><a href="sales.html" class="btn-action btn-enter" style="background:#06B6D4;">فتح المبيعات</a></div>
         </div>
-
         <div class="nav-card purchases" id="card_purchases">
-            <div class="nav-icon">🛍️</div>
-            <h3>إدارة المشتريات والموردين</h3>
+            <div class="nav-icon">🛍️</div><h3>إدارة المشتريات والموردين</h3>
             <p>تسجيل فواتير المشتريات وتوريدات الأقسام.</p>
-            <div class="card-actions">
-                <a href="purchases.html" class="btn-action btn-enter" style="background:#0284C7;">فتح المشتريات</a>
-            </div>
+            <div class="card-actions"><a href="purchases.html" class="btn-action btn-enter" style="background:#0284C7;">فتح المشتريات</a></div>
         </div>
-
         <div class="nav-card inventory" id="card_inventory">
-            <div class="nav-icon">📦</div>
-            <h3>المخزون الموحد الشامل</h3>
+            <div class="nav-icon">📦</div><h3>المخزون الموحد الشامل</h3>
             <p>متابعة كميات الأصناف في كافة الأقسام.</p>
-            <div class="card-actions">
-                <a href="inventory.html" class="btn-action btn-enter" style="background:#059669;">عرض المخزون</a>
-            </div>
+            <div class="card-actions"><a href="inventory.html" class="btn-action btn-enter" style="background:#059669;">عرض المخزون</a></div>
         </div>
-
         <div class="nav-card expenses" id="card_expenses">
-            <div class="nav-icon">💸</div>
-            <h3>إدارة المصروفات النثرية</h3>
+            <div class="nav-icon">💸</div><h3>إدارة المصروفات النثرية</h3>
             <p>متابعة المصروفات اليومية والتشغيلية.</p>
-            <div class="card-actions">
-                <a href="expenses.html" class="btn-action btn-enter" style="background:#D97706;">فتح المصروفات</a>
-            </div>
+            <div class="card-actions"><a href="expenses.html" class="btn-action btn-enter" style="background:#D97706;">فتح المصروفات</a></div>
         </div>
-
         <div class="nav-card reports" id="card_reports">
-            <div class="nav-icon">📊</div>
-            <h3>التقارير المالية والتحليلات</h3>
+            <div class="nav-icon">📊</div><h3>التقارير المالية والتحليلات</h3>
             <p>متابعة إيرادات المركز المالي والمصروفات والكشفيات.</p>
-            <div class="card-actions">
-                <a href="reports.html" class="btn-action btn-enter" style="background:#7C3AED;">عرض التقارير</a>
-            </div>
+            <div class="card-actions"><a href="reports.html" class="btn-action btn-enter" style="background:#7C3AED;">عرض التقارير</a></div>
         </div>
-
         <div class="nav-card super-admin" id="card_super_admin" style="display:none;">
-            <div class="nav-icon">👑</div>
-            <h3>لوحة السوبر أدمن</h3>
+            <div class="nav-icon">👑</div><h3>لوحة السوبر أدمن</h3>
             <p>إدارة العيادات والاشتراكات والأقسام الإضافية.</p>
-            <div class="card-actions">
-                <a href="super_admin.html" class="btn-action btn-enter" style="background:#EAB308;">فتح اللوحة</a>
-            </div>
+            <div class="card-actions"><a href="super_admin.html" class="btn-action btn-enter" style="background:#EAB308;">فتح اللوحة</a></div>
         </div>
-
         <div class="nav-card sys-users" id="card_sys_users">
-            <div class="nav-icon">👤</div>
-            <h3>إدارة المستخدمين والصلاحيات</h3>
+            <div class="nav-icon">👤</div><h3>إدارة المستخدمين والصلاحيات</h3>
             <p>إضافة موظفين جدد وتحديد أدوارهم في العيادة.</p>
-            <div class="card-actions">
-                <a href="users.html" class="btn-action btn-enter" style="background:var(--dark-color);">إدارة الحسابات</a>
-            </div>
+            <div class="card-actions"><a href="users.html" class="btn-action btn-enter" style="background:var(--dark-color);">إدارة الحسابات</a></div>
         </div>
-
         <div class="nav-card sys-settings" id="card_sys_settings">
-            <div class="nav-icon">⚙️</div>
-            <h3>إعدادات المنشأة العامة</h3>
+            <div class="nav-icon">⚙️</div><h3>إعدادات المنشأة العامة</h3>
             <p>تعديل بيانات المركز، التأمين، وإدارة النظام.</p>
-            <div class="card-actions">
-                <a href="settings.html" class="btn-action btn-enter" style="background:#475569;">فتح الإعدادات</a>
-            </div>
+            <div class="card-actions"><a href="settings.html" class="btn-action btn-enter" style="background:#475569;">فتح الإعدادات</a></div>
         </div>
     </div>
-
     <div style="text-align: center; margin-top: 25px;">
         <a href="#" onclick="logout()" class="btn-action btn-logout">🚪 تسجيل الخروج من النظام</a>
     </div>
@@ -297,143 +184,81 @@
             const now = new Date();
             document.getElementById('clockDisplay').textContent = '⏰ ' + now.toLocaleTimeString('ar-EG');
         }
-        setInterval(updateClock, 1000);
-        updateClock();
+        setInterval(updateClock, 1000); updateClock();
 
         const SUPER_ADMIN = 'abumousa2027';
-
         const ADDON_CARDS = { lab: 'card_lab', radiology: 'card_radiology', pharmacy: 'card_pharmacy' };
         const ADMIN_ONLY_CARDS = ['card_sys_users', 'card_sys_settings'];
 
         const PERM_TO_CARD = {
-            appointments: 'card_appointments',
-            doctor:       'card_doctor',
-            billing:      'card_billing',
-            receivables:  'card_receivables',
-            payables:     'card_payables',
-            sales:        'card_sales',
-            purchases:    'card_purchases',
-            inventory:    'card_inventory',
-            expenses:     'card_expenses',
-            reports:      'card_reports',
-            lab:          'card_lab',
-            radiology:    'card_radiology',
-            pharmacy:     'card_pharmacy'
+            appointments: 'card_appointments', doctor: 'card_doctor', billing: 'card_billing',
+            receivables: 'card_receivables', payables: 'card_payables',
+            sales: 'card_sales', purchases: 'card_purchases', inventory: 'card_inventory',
+            expenses: 'card_expenses', reports: 'card_reports',
+            lab: 'card_lab', radiology: 'card_radiology', pharmacy: 'card_pharmacy'
         };
 
         const ROLE_DEFAULTS = {
-            reception:  ['appointments', 'billing', 'sales', 'receivables'],
+            reception: ['appointments', 'billing', 'sales', 'receivables'],
             accountant: ['billing', 'sales', 'purchases', 'expenses', 'reports', 'receivables', 'payables'],
-            nurse:      ['appointments', 'doctor'],
-            manager:    Object.keys(PERM_TO_CARD)
+            nurse: ['appointments', 'doctor'],
+            manager: Object.keys(PERM_TO_CARD)
         };
 
-        function isModuleActive(m) {
-            return !!m && m.active === true && (!m.expiry || new Date(m.expiry) > new Date());
-        }
-
-        function showCard(id, visible) {
-            const el = document.getElementById(id);
-            if (el) el.style.display = visible ? 'flex' : 'none';
-        }
-
-        function hideAllCards() {
-            document.querySelectorAll('.nav-card').forEach(el => el.style.display = 'none');
-        }
+        function isModuleActive(m) { return !!m && m.active === true && (!m.expiry || new Date(m.expiry) > new Date()); }
+        function showCard(id, visible) { const el = document.getElementById(id); if (el) el.style.display = visible ? 'flex' : 'none'; }
+        function hideAllCards() { document.querySelectorAll('.nav-card').forEach(el => el.style.display = 'none'); }
 
         function renderSubscriptionBanner(ownerData) {
             const banner = document.getElementById('subBanner');
             const expiry = ownerData.expiry_date ? new Date(ownerData.expiry_date) : null;
             if (!expiry || isNaN(expiry.getTime())) { banner.style.display = 'none'; return; }
-
             const DAY = 86400000;
-            const today = new Date(); today.setHours(0, 0, 0, 0);
-            const expDay = new Date(expiry); expDay.setHours(0, 0, 0, 0);
+            const today = new Date(); today.setHours(0,0,0,0);
+            const expDay = new Date(expiry); expDay.setHours(0,0,0,0);
             const remaining = Math.max(0, Math.round((expDay - today) / DAY));
             const blocked = ownerData.subscription_status === 'blocked';
             const expired = expiry.getTime() < Date.now();
-
-            const startRaw = ownerData.start_date || (ownerData.createdAt && ownerData.createdAt.toDate ? ownerData.createdAt.toDate() : null);
-            const start = startRaw ? new Date(startRaw) : null;
-            let pct = 100;
-            if (start && !isNaN(start.getTime()) && start < expiry) {
-                const total = Math.max(1, Math.round((expDay - new Date(start).setHours(0, 0, 0, 0)) / DAY));
-                const passed = Math.min(total, Math.max(0, Math.round((today - new Date(start).setHours(0, 0, 0, 0)) / DAY)));
-                pct = Math.round(passed / total * 100);
-            }
-
             let cls = '', pill = `ساري - متبقي ${remaining} يوم`;
             if (blocked) { cls = 'bad'; pill = 'الحساب موقوف 🛑'; }
             else if (expired) { cls = 'bad'; pill = 'منتهي الصلاحية ❌'; }
             else if (remaining <= 7) { cls = 'warn'; pill = `ينتهي قريباً - متبقي ${remaining} يوم ⚠️`; }
-
             const activeAddons = Object.keys(ADDON_CARDS).filter(k => isModuleActive((ownerData.modules || {})[k])).length;
             const dateTxt = expiry.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-
-            banner.className = 'sub-banner ' + cls;
-            banner.style.display = 'block';
-            banner.innerHTML = `
-                <div class="sub-row">
-                    <div>
-                        <div class="t">📋 ${ownerData.subscription_plan || 'الباقة الأساسية'}</div>
-                        <div class="s">ينتهي في ${dateTxt} • أقسام إضافية مفعّلة: ${activeAddons} من 3</div>
-                    </div>
-                    <span class="sub-pill">${pill}</span>
-                </div>
-                <div class="sub-bar"><div style="width:${pct}%"></div></div>`;
+            banner.className = 'sub-banner ' + cls; banner.style.display = 'block';
+            banner.innerHTML = `<div class="sub-row"><div><div class="t">📋 ${ownerData.subscription_plan || 'الباقة الأساسية'}</div>
+                <div class="s">ينتهي في ${dateTxt} • أقسام إضافية مفعّلة: ${activeAddons} من 3</div></div>
+                <span class="sub-pill">${pill}</span></div><div class="sub-bar"><div style="width:100%"></div></div>`;
         }
 
         function listenFacility(ownerId) {
             db.collection("sys_settings").doc(ownerId).onSnapshot((doc) => {
                 const logo = document.getElementById('facilityLogo');
-                const defaultLogo = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 340'><path fill='%230EA5E9' d='M256 30C140 30 50 120 50 215c0 30 8 58 22 83h184V30z'/><path fill='%2310B981' d='M256 30v268h184c14-25 22-53 22-83 0-95-90-185-206-185z'/><path fill='none' stroke='%230EA5E9' stroke-width='22' stroke-linecap='round' stroke-linejoin='round' d='M70 215h90l25-45 35 90 35-70 20 25h167'/></svg>";
+                const def = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 340'><path fill='%230EA5E9' d='M256 30C140 30 50 120 50 215c0 30 8 58 22 83h184V30z'/><path fill='%2310B981' d='M256 30v268h184c14-25 22-53 22-83 0-95-90-185-206-185z'/><path fill='none' stroke='%230EA5E9' stroke-width='22' stroke-linecap='round' stroke-linejoin='round' d='M70 215h90l25-45 35 90 35-70 20 25h167'/></svg>";
                 if (doc.exists) {
                     const st = doc.data();
-                    if (st.facility_name) {
-                        document.getElementById('facilityHeader').textContent = st.facility_name;
-                        document.title = st.facility_name + ' - Clinical Cloud';
-                    }
-                    logo.src = st.facility_logo || defaultLogo;
-                    logo.style.display = 'block';
-                } else {
-                    logo.src = defaultLogo;
-                    logo.style.display = 'block';
-                }
+                    if (st.facility_name) { document.getElementById('facilityHeader').textContent = st.facility_name; document.title = st.facility_name + ' - Clinical Cloud'; }
+                    logo.src = st.facility_logo || def; logo.style.display = 'block';
+                } else { logo.src = def; logo.style.display = 'block'; }
             });
         }
 
         async function initDashboard() {
             const userStr = localStorage.getItem('user');
             if (!userStr) { window.location.href = 'login.html'; return; }
-
-            const localUser = JSON.parse(userStr);
-            const username = localUser.username;
-
+            const username = JSON.parse(userStr).username;
             Object.values(ADDON_CARDS).forEach(id => showCard(id, false));
             ADMIN_ONLY_CARDS.forEach(id => showCard(id, false));
-
             try {
                 const userDoc = await db.collection("sys_users").doc(username).get();
-                if (!userDoc.exists) {
-                    hideAllCards();
-                    document.getElementById('userInfo').textContent = 'الحساب غير موجود، يرجى تسجيل الدخول من جديد.';
-                    return;
-                }
-
+                if (!userDoc.exists) { hideAllCards(); document.getElementById('userInfo').textContent = 'الحساب غير موجود.'; return; }
                 const cloudData = userDoc.data();
                 const cloudRole = cloudData.role || '';
                 document.getElementById('userInfo').textContent = `أهلاً بك: ${cloudData.facility_name || cloudData.full_name || username} (${cloudData.custom_role || cloudRole})`;
-
-                if (username === SUPER_ADMIN) {
-                    document.querySelectorAll('.nav-card').forEach(el => el.style.display = 'flex');
-                    return;
-                }
-
+                if (username === SUPER_ADMIN) { document.querySelectorAll('.nav-card').forEach(el => el.style.display = 'flex'); return; }
                 const isAdmin = (cloudRole === 'owner' || cloudRole === 'admin');
                 ADMIN_ONLY_CARDS.forEach(id => showCard(id, isAdmin));
-
-                let ownerId = username;
-                let ownerData = cloudData;
+                let ownerId = username, ownerData = cloudData;
                 if (cloudRole !== 'owner') {
                     const linked = cloudData.owner_username || cloudData.clinic_id || cloudData.owner || cloudData.parent_username;
                     if (linked && linked !== username) {
@@ -442,38 +267,25 @@
                         if (ownerDoc.exists) ownerData = ownerDoc.data();
                     }
                 }
-
                 const mods = ownerData.modules || {};
-
                 if (isAdmin) {
                     Object.keys(ADDON_CARDS).forEach(k => showCard(ADDON_CARDS[k], isModuleActive(mods[k])));
-                    // الأدمن يرى بطاقات الذمم دائماً
                     showCard('card_receivables', true);
                     showCard('card_payables', true);
                 } else {
-                    const perms = Array.isArray(cloudData.permissions)
-                        ? cloudData.permissions
-                        : (ROLE_DEFAULTS[cloudRole] || []);
-
+                    const perms = Array.isArray(cloudData.permissions) ? cloudData.permissions : (ROLE_DEFAULTS[cloudRole] || []);
                     Object.entries(PERM_TO_CARD).forEach(([perm, cardId]) => {
                         let allowed = perms.includes(perm);
                         if (ADDON_CARDS[perm]) allowed = allowed && isModuleActive(mods[perm]);
                         showCard(cardId, allowed);
                     });
                 }
-
                 renderSubscriptionBanner(ownerData);
                 listenFacility(localStorage.getItem('current_clinic_id') || ownerId);
-            } catch (err) {
-                console.error("Cloud check error:", err);
-            }
+            } catch (err) { console.error("Cloud check error:", err); }
         }
 
-        function logout() {
-            localStorage.clear();
-            window.location.href = 'login.html';
-        }
-
+        function logout() { localStorage.clear(); window.location.href = 'login.html'; }
         window.onload = initDashboard;
     </script>
 </body>
