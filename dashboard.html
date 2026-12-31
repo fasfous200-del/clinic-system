@@ -49,6 +49,7 @@
         .billing { border-top-color: #F59E0B; }
         .receivables { border-top-color: #16A34A; }
         .payables { border-top-color: #DC2626; }
+        .reports-receivables { border-top-color: #7C3AED; }
         .lab { border-top-color: #8B5CF6; }
         .radiology { border-top-color: #3B82F6; }
         .pharmacy { border-top-color: #10B981; }
@@ -88,11 +89,13 @@
             <span class="brand-title-ar">كلينكال كلود</span>
         </div>
     </header>
+
     <div class="sub-banner" id="subBanner"></div>
     <div class="ticker-bar" id="tickerBar">
         <span id="clockDisplay">⏰--:--:--</span>
         <span id="tickerContent">لوحة التحكم والخدمات الطبية السحابية المباشرة</span>
     </div>
+
     <div class="nav-grid">
         <div class="nav-card appointments-card narrow" id="card_appointments">
             <div class="nav-icon">📅</div><h3>الرئيسية وحجز المواعيد</h3>
@@ -118,6 +121,11 @@
             <div class="nav-icon">📉</div><h3>الذمم الدائنة (الموردون)</h3>
             <p>متابعة المستحقات للموردين وتسجيل الدفعات.</p>
             <div class="card-actions"><a href="payables.html" class="btn-action btn-enter" style="background:#DC2626;">فتح الذمم الدائنة</a></div>
+        </div>
+        <div class="nav-card reports-receivables" id="card_receivables_reports">
+            <div class="nav-icon">📊</div><h3>تقارير الذمم الشاملة</h3>
+            <p>تقارير تفصيلية عن الذمم المدينة والدائنة والمتأخرات.</p>
+            <div class="card-actions"><a href="receivables-reports.html" class="btn-action btn-enter" style="background:#7C3AED;">عرض التقارير</a></div>
         </div>
         <div class="nav-card lab" id="card_lab" style="display:none;">
             <div class="nav-icon">🧪</div><h3>قسم المختبر والفحوصات</h3>
@@ -155,7 +163,7 @@
             <div class="card-actions"><a href="expenses.html" class="btn-action btn-enter" style="background:#D97706;">فتح المصروفات</a></div>
         </div>
         <div class="nav-card reports" id="card_reports">
-            <div class="nav-icon">📊</div><h3>التقارير المالية والتحليلات</h3>
+            <div class="nav-icon">📈</div><h3>التقارير المالية والتحليلات</h3>
             <p>متابعة إيرادات المركز المالي والمصروفات والكشفيات.</p>
             <div class="card-actions"><a href="reports.html" class="btn-action btn-enter" style="background:#7C3AED;">عرض التقارير</a></div>
         </div>
@@ -175,6 +183,7 @@
             <div class="card-actions"><a href="settings.html" class="btn-action btn-enter" style="background:#475569;">فتح الإعدادات</a></div>
         </div>
     </div>
+
     <div style="text-align: center; margin-top: 25px;">
         <a href="#" onclick="logout()" class="btn-action btn-logout">🚪 تسجيل الخروج من النظام</a>
     </div>
@@ -193,6 +202,7 @@
         const PERM_TO_CARD = {
             appointments: 'card_appointments', doctor: 'card_doctor', billing: 'card_billing',
             receivables: 'card_receivables', payables: 'card_payables',
+            receivables_reports: 'card_receivables_reports',
             sales: 'card_sales', purchases: 'card_purchases', inventory: 'card_inventory',
             expenses: 'card_expenses', reports: 'card_reports',
             lab: 'card_lab', radiology: 'card_radiology', pharmacy: 'card_pharmacy'
@@ -200,7 +210,7 @@
 
         const ROLE_DEFAULTS = {
             reception: ['appointments', 'billing', 'sales', 'receivables'],
-            accountant: ['billing', 'sales', 'purchases', 'expenses', 'reports', 'receivables', 'payables'],
+            accountant: ['billing', 'sales', 'purchases', 'expenses', 'reports', 'receivables', 'payables', 'receivables_reports'],
             nurse: ['appointments', 'doctor'],
             manager: Object.keys(PERM_TO_CARD)
         };
@@ -272,6 +282,7 @@
                     Object.keys(ADDON_CARDS).forEach(k => showCard(ADDON_CARDS[k], isModuleActive(mods[k])));
                     showCard('card_receivables', true);
                     showCard('card_payables', true);
+                    showCard('card_receivables_reports', true);
                 } else {
                     const perms = Array.isArray(cloudData.permissions) ? cloudData.permissions : (ROLE_DEFAULTS[cloudRole] || []);
                     Object.entries(PERM_TO_CARD).forEach(([perm, cardId]) => {
