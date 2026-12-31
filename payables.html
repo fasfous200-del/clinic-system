@@ -305,13 +305,7 @@
             if (newRemaining <= 0.001) newStatus = 'مدفوعة';
             else if (newPaid > 0) newStatus = 'مدفوعة جزئياً';
 
-            const paymentEntry = {
-                amount: amount,
-                date: date,
-                method: method,
-                ref: ref,
-                recordedAt: Date.now()
-            };
+            const paymentEntry = { amount, date, method, ref, recordedAt: Date.now() };
 
             try {
                 await db.collection("facility_payables").doc(p.id).update({
@@ -326,10 +320,7 @@
                     payableId: p.id,
                     supplier: p.supplier,
                     invoiceNo: p.invoiceNo,
-                    amount: amount,
-                    date: date,
-                    method: method,
-                    ref: ref,
+                    amount, date, method, ref,
                     timestamp: Date.now()
                 });
                 alert('✔ تم تسجيل الدفعة بنجاح.');
@@ -353,7 +344,7 @@
             if (payments.length === 0) {
                 listEl.innerHTML = `<div style="text-align:center;color:#888;padding:20px;">لا توجد دفعات مسجلة بعد.</div>`;
             } else {
-                listEl.innerHTML = payments.slice().reverse().map((pay, i) => `
+                listEl.innerHTML = payments.slice().reverse().map(pay => `
                     <div class="history-item">
                         <strong>${fmt(pay.amount)} د.أ</strong> — ${esc(pay.date)} — ${esc(pay.method)}
                         ${pay.ref ? `<br><span style="color:#64748b;font-size:0.82rem;">مرجع: ${esc(pay.ref)}</span>` : ''}
